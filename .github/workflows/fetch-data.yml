@@ -1,0 +1,35 @@
+name: Fetch ES 1-minute bars
+
+on:
+  schedule:
+    - cron: "17 22 * * 1-5"   # 22:17 UTC on weekdays, after the US cash close
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-data
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "yfinance>=0.2.40" pandas
+      - run: python scripts/fetch_bars.py --ticker ES=F --days 7 --out data/ES_1m
+      - name: Commit new data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
+          git add data/ES_1m
+          if git diff --cached --quiet; then
+            echo "no new data"
+          else
+            git commit -m "data: ES 1-minute bars $(date -u +%F)"
+            git push
+          fi

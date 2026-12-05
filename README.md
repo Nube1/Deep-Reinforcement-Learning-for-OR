@@ -16,6 +16,12 @@ python scripts/fill_paper_table.py path/to/manuscript_template.tex   # writes th
 
 Outputs go to `figures/` (PNG and PDF) and `results/` (JSON summaries, evaluation arrays, trained models).
 
+## Market data pipeline (1-minute ES bars)
+
+`.github/workflows/fetch-data.yml` runs `scripts/fetch_bars.py` every weekday on GitHub's runners. It downloads the last 7 days of 1-minute `ES=F` bars from Yahoo Finance and commits one file per day to `data/ES_1m/`. Yahoo only serves about 30 days of 1-minute history, so the archive grows from the first run onward. The workflow can also be started by hand from the Actions tab ("Run workflow"). Scheduled runs only start once this file is on the default branch.
+
+`python scripts/backtest_bars.py` replays non-overlapping 30-minute windows (10:00–16:00 New York time). Volatility is estimated on the first half of the days, and TWAP, AC and volatility-adaptive AC are evaluated on the second half. Price paths are real. **Impact is assumed** (linear, several values of η), because bars contain no fills. The script also tests the mechanism of Proposition 4.1 without any impact assumption: the price-risk part of the AC shortfall should have positive excess kurtosis, which should disappear when each window is scaled by its ex-ante volatility. Aim for at least 40 trading days before drawing conclusions. Yahoo's terms restrict redistribution of its data; check them before making the repository public with `data/` in it.
+
 ## Layout
 
 | Path | Contents |
