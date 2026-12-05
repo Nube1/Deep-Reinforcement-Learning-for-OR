@@ -1,113 +1,42 @@
-# Deep-Reinforcement-Learning-for-OR
-# 🚀 Deep RL for Optimal Execution: Master Publication + Elevation
+# Optimal execution: exact benchmarks for deep reinforcement learning
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/YOUR_USERNAME/YOUR_REPO/blob/main/notebook_name.ipynb)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+Code for *Optimal Trade Execution with Stochastic Volatility and Strategic Interaction: Exact Benchmarks for Deep Reinforcement Learning* (Mahomane, Nuugulu, Mahlangu).
 
-> **A comprehensive framework for Optimal Trade Execution using Deep Reinforcement Learning.** 
-> This repository contains a "Master Publication" notebook that not only reproduces key theorems from seminal literature (Almgren-Chriss, Heston) but elevates the research with **6 novel extensions** including Rough Volatility, Hawkes Processes, and Distributional RL.
+Every figure and number in the paper is produced by the scripts below. Nothing is typed in by hand, and no market data are used.
 
----
+## Reproduce
 
-## 📖 Overview
-
-Optimal execution involves liquidating a large position without causing excessive market impact while managing price risk. This project bridges the gap between classical stochastic control and modern Deep Reinforcement Learning (DRL).
-
-The notebook is divided into two phases:
-1.  **Validation Phase (§A–§H):** Verifies the DRL agent against closed-form solutions (Almgren-Chriss) and Nash Equilibria in Mean-Field Games.
-2.  **Elevation Phase (§I–§N):** Extends the environment to realistic market microstructures (Rough Volatility, Flash Crashes, Non-linear Impact).
-
----
-
-## 📑 Notebook Structure
-
-### Part I: Paper Reproduction & Validation
-| Block | Description | Paper Section |
-| :--- | :--- | :--- |
-| **§A** | **Setup & Heston Pipeline:** Environment configuration and stochastic volatility simulation. | §6.1 |
-| **§B** | **Figure 2:** Verification of Almgren-Chriss (AC) analytical solutions (Theorem 3.1). | §3.2 |
-| **§C** | **Figure 3:** Cost distribution analysis: Gaussian vs. Heston dynamics (Props 3.2–3.3). | §3.3 |
-| **§D** | **Figure 4:** Trajectory comparison: DRL Agent vs. AC Benchmark (Theorem 3.1 empirical). | §8.3 |
-| **§E** | **Figure 5:** Nash Equilibrium trajectories in multi-agent settings (Theorem 5.1). | §5.2 |
-| **§F** | **Figure 6:** Mean-Field Game (MFG) distribution limits (Theorem 5.2). | §5.3 |
-| **§G** | **Figures 7–8:** Statistical validation and analysis of multi-agent performance degradation. | §8.6–8.7 |
-| **§H** | **Figures 9–10:** Learning curves and policy heatmaps. | §8.5 |
-
-### Part II: Novel Extensions (The "Elevation")
-| Block | New Feature | Theory / Contribution |
-| :--- | :--- | :--- |
-| **§I** | **🆕 Rough Volatility:** Implementation of fractional Brownian motion (fBm) where Hurst $H < 0.5$. | Future §9.1 |
-| **§J** | **🆕 Square-Root Impact:** Solving for TWAP/VWAP optimality under non-linear transaction costs. | Future §9.2 |
-| **§K** | **🆕 Heterogeneous Games:** $N$-player games with varying risk aversion ($\lambda_i$) and inventory. | Future §9.4 |
-| **§L** | **🆕 Regret Tracking:** Formal bias-variance decomposition and regret bounds. | Thm 3.3–3.4 |
-| **§M** | **🆕 Flash Crashes:** Hawkes-process formulation for jump diffusion and systemic risk. | §5.4 |
-| **§N** | **🆕 Distributional RL:** Quantile Regression (QR-DQN) for managing tail-risk in cost bounds. | **Novel** |
-| **§O** | **Full Dashboard:** Aggregated visualization of all experiments. | Submission |
-
----
-
-## 🔍 Key Extensions Explained
-
-### 1. Rough Volatility (§I)
-Traditional models assume Brownian motion ($H=0.5$). We implement **fractional Brownian motion (fBm)** with $H < 0.5$ to model the rough nature of modern high-frequency volatility surfaces, challenging the DRL agent to adapt to long-memory processes.
-
-### 2. Systemic Risk & Hawkes Processes (§M)
-We move beyond standard Poisson jumps by implementing **Hawkes Processes**. This simulates self-exciting order flow, allowing us to test the agent's resilience during "Flash Crash" scenarios where liquidity evaporates rapidly.
-
-### 3. Distributional RL (§N)
-Instead of minimizing *expected* cost, we implement **Distributional RL (Quantile Regression)** to model the full distribution of execution costs. This allows for risk-sensitive policies that explicitly minimize Value-at-Risk (VaR) or CVaR.
-
----
-
-## 🛠️ Installation & Usage
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/optimal-execution-drl.git
-   cd optimal-execution-drl
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Run the Notebook:**
-   Launch Jupyter Lab or Notebook:
-   ```bash
-   jupyter lab "Master_Publication_Elevation.ipynb"
-   ```
-
----
-
-## 📊 Sample Results
-
-*(Placeholders for your generated figures)*
-
-*   **AC Verification:** The DRL agent converges to the smooth Almgren-Chriss trajectory within 5% error margin.
-*   **Rough Volatility:** Under Rough Vol ($H=0.1$), the agent learns a more aggressive initial liquidation strategy compared to standard Heston models.
-*   **MFG Equilibrium:** As $N \to \infty$, the agent's strategy aligns with the theoretical Mean-Field Game limit.
-
----
-
-## 📜 References
-
-If you use this code in your research, please cite the original paper and this implementation:
-
-```bibtex
-@misc{YourName2024,
-  author = {Your Name},
-  title = {Deep RL for Optimal Execution: Master Publication + Elevation},
-  year = {2024},
-  publisher = {GitHub},
-  journal = {GitHub repository},
-  howpublished = {\url{https://github.com/YOUR_USERNAME/YOUR_REPO}}
-}
+```bash
+pip install -r requirements.txt
+python scripts/make_figures.py          # Sections 3-5: AC solution, cost distributions, CVaR, rough vol, Nash, MFG  (~30 s)
+for s in 0 1 2; do python scripts/train_ppo.py --steps 1000000 --checkpoints 20 --seed $s; done   # ~6 min per seed on CPU
+python scripts/make_ppo_figures.py      # Section 6 figures + results/ppo_table.json
+python scripts/fill_paper_table.py path/to/manuscript_template.tex   # writes the PPO numbers into the paper
 ```
 
----
+Outputs go to `figures/` (PNG and PDF) and `results/` (JSON summaries, evaluation arrays, trained models).
 
-## ⚠️ Disclaimer
-This code is for educational and research purposes only. It does not constitute financial advice. Trading algorithms should be rigorously tested in backtesting and sandbox environments before deployment.
-```
+## Layout
+
+| Path | Contents |
+|---|---|
+| `execdrl/model.py` | Almgren–Chriss solution, power-law impact optimum, N-player Nash equilibrium (closed form and exact best-response check), mean-field solution, Heston and rough-volatility simulators, closed-form kurtosis formulas |
+| `execdrl/env.py` | Finite-horizon execution environment (Gymnasium) and TWAP / AC / volatility-adaptive AC benchmarks |
+| `scripts/` | Figure, training and table scripts |
+| `archive/` | The original notebook, kept for the record. **Do not use it for results** (see below). |
+
+## Units
+
+Time is measured in units of the execution horizon (T = 1), and the arrival price is P0 = 1. With η = 2.5e-7, λ = 0.05 and σ = 0.02 this gives κT ≈ 8.94. Heston parameters (κ = 3.5, θ = 0.04, ξ = 0.3, ρ = −0.65) are per year. The CIR variance runs in calendar time over a 30-minute window and is rescaled so that E[σ_t²] = σ².
+
+## Corrections relative to the original notebook (`archive/`)
+
+The original notebook should not be used to support any claim in the paper:
+
+* **Simulated "results".** The cells that produced the DRL-vs-AC trajectory figure, the statistical-analysis figure (DRL "30% better"), the multi-agent degradation figure, the learning-curve figure and the policy heatmap did not use a trained agent. They drew numbers from hand-written formulas, e.g. `drl_costs = gamma(..., base_cost*0.7)`. The "Paper Tables 1–6" cell prints typed-in constants.
+* **Inconsistent units.** The AC figure used T in years (κT ≈ 0.001, which is essentially TWAP, with a rate of about 1.2e6), while the environment used minutes (κT ≈ 268, which is instant liquidation). As a result, the environment-based benchmarks printed an IS of 0.00 bps for both AC and DRL, a t-test of NaN, and 0.000 for every N in the multi-agent table.
+* **Wrong Nash coefficient.** The symmetric open-loop Nash equilibrium of the crowding game has effective impact η + α(N+1)/(2N) (mean-field scaling), not η + α. The latter is the cooperative (planner) solution. `scripts/make_figures.py` verifies the closed form by iterating exact best responses.
+* **Square-root impact.** Q(1−t/T)^{2/3} is not optimal. With λ = 0 the optimum is TWAP; with λ > 0 it is front-loaded and computed numerically.
+* **Heavy tails.** With V0 fixed at θ, the excess kurtosis over 30 minutes is O(h), i.e. about 0. The reported 0.054 was Monte Carlo noise. Fat tails come from day-to-day variation of V0 (stationary law), which gives ≈ 3ξ²/(2κθ) = 0.96, in agreement with the closed form.
+* **Rough volatility.** The original simulation produced identical kurtosis (−0.037) for every H. The corrected RFSV simulation matches the exact formula.
+* **Hawkes / EFCP.** The original cell printed 0% for every N. This analysis has been dropped from the paper.
