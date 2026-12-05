@@ -1,0 +1,85 @@
+step    50000  objective 0.29825  (15s)
+step   100000  objective 0.04595  (29s)
+step   150000  objective 0.02256  (45s)
+step   200000  objective 0.02013  (60s)
+step   250000  objective 0.02027  (75s)
+step   300000  objective 0.02004  (90s)
+step   350000  objective 0.01987  (105s)
+step   400000  objective 0.01982  (120s)
+step   450000  objective 0.01981  (135s)
+step   500000  objective 0.01982  (150s)
+step   550000  objective 0.01981  (165s)
+step   600000  objective 0.01981  (179s)
+step   650000  objective 0.01980  (193s)
+step   700000  objective 0.01980  (208s)
+step   750000  objective 0.01980  (224s)
+step   800000  objective 0.01980  (239s)
+step   850000  objective 0.01980  (254s)
+step   900000  objective 0.01980  (268s)
+step   950000  objective 0.01980  (283s)
+step  1000000  objective 0.01980  (298s)
+{
+  "steps": 1000000,
+  "seed": 1,
+  "n_eval": 2000,
+  "methods": {
+    "TWAP": {
+      "mean_IS_bps": -0.3044164477749907,
+      "std_IS_bps": 115.68328299789627,
+      "mean_objective": 0.06701525197451405,
+      "se_objective": 0.000788239168526371,
+      "avg_inventory_pct": 51.0,
+      "ppo_minus_this_objective": {
+        "mean": -0.04738516846043282,
+        "t": -69.67424739109872,
+        "p": 0.0,
+        "ci95": [
+          -0.04872629181190599,
+          -0.046077914548089655
+        ],
+        "cohens_d_paired": -1.5579635344763412
+      }
+    },
+    "AC": {
+      "mean_IS_bps": 1.2816042515989268,
+      "std_IS_bps": 43.145057117425516,
+      "mean_objective": 0.020427817982062564,
+      "se_objective": 0.00011325347793800163,
+      "avg_inventory_pct": 12.207213167696903,
+      "ppo_minus_this_objective": {
+        "mean": -0.0007977344679813523,
+        "t": -32.37032033823866,
+        "p": 3.450200604357235e-185,
+        "ci95": [
+          -0.000846920056105566,
+          -0.0007508130886922043
+        ],
+        "cohens_d_paired": -0.7238223672974563
+      }
+    },
+    "AC-adaptive": {
+      "mean_IS_bps": 0.9013090826949318,
+      "std_IS_bps": 42.50880614210453,
+      "mean_objective": 0.019625180166580443,
+      "se_objective": 0.00011133212006561257,
+      "avg_inventory_pct": 13.621586990650005,
+      "ppo_minus_this_objective": {
+        "mean": 4.90334750077078e-06,
+        "t": 25.354669167520164,
+        "p": 3.3217786896985896e-123,
+        "ci95": [
+          4.5401315067382575e-06,
+          5.2866086565218955e-06
+        ],
+        "cohens_d_paired": 0.566947638055931
+      }
+    },
+    "PPO": {
+      "mean_IS_bps": 0.927018627019476,
+      "std_IS_bps": 42.55079452593528,
+      "mean_objective": 0.01963008351408121,
+      "se_objective": 0.00011127342376819384,
+      "avg_inventory_pct": 13.3476563219469
+    }
+  }
+}
