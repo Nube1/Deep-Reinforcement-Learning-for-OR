@@ -104,7 +104,7 @@ def windows_for(close):
                 r = lr_v[lo:hi]
                 r = r[np.isfinite(r)]
                 trail.append(np.sum(r ** 2) * 30.0 / args.trail_min if len(r) >= TRAIL // 2 else np.nan)
-            out.append(dict(day=str(day), P=P, trail=np.array(trail), rv=float(np.sum(np.diff(np.log(P)) ** 2))))
+            out.append(dict(day=str(day), start=start.strftime("%H:%M"), P=P, trail=np.array(trail), rv=float(np.sum(np.diff(np.log(P)) ** 2))))
     return out
 
 
@@ -141,7 +141,7 @@ eta_mid = args.eta[len(args.eta) // 2]
 summary = {"interval": args.interval, "steps_per_window": N_STEP, "trail_min": args.trail_min,
            "exante_noise_floor": 6.0 / max(TRAIL - 4, 1),
            "lam": args.lam, "Q": args.Q, "eta": args.eta, "instruments": {}}
-pool = {"S_uncond": [], "S_exante": [], "diff": {str(e): {"TWAP": [], "AC-adaptive": []} for e in args.eta}}
+pool = {"S_uncond": [], "S_exante": [], "S_expost": [], "burst": [], "key": [], "diff": {str(e): {"TWAP": [], "AC-adaptive": []} for e in args.eta}}
 for d in dirs:
     sym = os.path.basename(d).split("_")[0]
     close = load(d)
@@ -172,7 +172,7 @@ for d in dirs:
             t, pv = stats.ttest_1samp(dd, 0.0)
             e[f"{p}_minus_AC_bps"] = {"mean": float(dd.mean()), "t": float(t), "p": float(pv)}
         info["by_eta"][str(eta)] = e
-    Su, Se = [], []
+    Su, Se, Sp = [], [], []
     for w in W:
         if not np.isfinite(w["trail"][0]) or w["trail"][0] <= 0:
             continue
@@ -180,10 +180,15 @@ for d in dirs:
         s = -np.sum(Ip[:-1] * np.diff(w["P"])) / args.Q
         Su.append(s / np.sqrt(s2bar))
         Se.append(s / np.sqrt(w["trail"][0]))
+        Sp.append(s / np.sqrt(max(w["rv"], 1e-16)))
+        pool["burst"].append(w["rv"] / w["trail"][0])
+        pool["key"].append((sym, w["day"], w["start"]))
     info["kurtosis_unconditional"] = kurt_ci(Su)
     info["kurtosis_exante"] = kurt_ci(Se)
+    info["kurtosis_expost"] = kurt_ci(Sp)
     pool["S_uncond"].extend(Su)
     pool["S_exante"].extend(Se)
+    pool["S_expost"].extend(Sp)
     summary["instruments"][sym] = info
     print(f"{sym}: {len(days)} days, {len(W)} windows, sigma_bar={np.sqrt(s2bar):.4f}, "
           f"kurt uncond {info['kurtosis_unconditional'][0]:.2f}, ex-ante {info['kurtosis_exante'][0]:.2f}")
@@ -194,8 +199,27 @@ summary["pooled"] = {
     "n_windows": len(pool["S_uncond"]),
     "kurtosis_unconditional": kurt_ci(pool["S_uncond"]),
     "kurtosis_exante": kurt_ci(pool["S_exante"]),
+    "kurtosis_expost": kurt_ci(pool["S_expost"]),
     "strategy_diff_bps": {},
 }
+# where do the tails come from?
+Sx = np.asarray(pool["S_exante"]); q99 = np.quantile(np.abs(Sx), 0.99)
+burst = np.asarray(pool["burst"])
+top = np.argsort(-np.abs(Sx))[:20]
+from collections import Counter
+cnt = Counter((pool["key"][i][1], pool["key"][i][2]) for i in top)
+summary["pooled"]["tail_diagnostics"] = {
+    "share_fourth_moment_top1pct": float(np.sum(Sx[np.abs(Sx) >= q99] ** 4) / np.sum(Sx ** 4)),
+    "kurtosis_exante_without_top1pct": float(stats.kurtosis(Sx[np.abs(Sx) < q99])),
+    "median_rv_over_exante_top1pct": float(np.median(burst[np.abs(Sx) >= q99])),
+    "max_rv_over_exante": float(burst.max()),
+    "top20_windows_sharing_day_and_time_with_another_contract": int(sum(c for c in cnt.values() if c > 1)),
+    "top5": [list(pool["key"][i]) + [float(Sx[i]), float(burst[i])] for i in top[:5]],
+}
+z = np.asarray(pool["S_uncond"]); z = z - z.mean(); g = rng.standard_normal(len(z)) * z.std()
+def _cvar(x, a):
+    qq = np.quantile(x, a); return x[x >= qq].mean()
+summary["pooled"]["cvar_ratio_vs_gaussian"] = {str(a): float(_cvar(z, a) / _cvar(g, a)) for a in [0.95, 0.99, 0.995]}
 for e, dd in pool["diff"].items():
     summary["pooled"]["strategy_diff_bps"][e] = {}
     for p, v in dd.items():
