@@ -1,33 +1,36 @@
-"""Backtest on 1-minute bars collected by scripts/fetch_bars.py.
+"""Backtest on intraday bars collected by scripts/fetch_bars.py (one or more instruments).
 
 What is real and what is assumed
 --------------------------------
-* Real: the price paths (bar closes) and therefore the price-risk part of the
-  implementation shortfall, and realized volatility.
-* Assumed: temporary impact (linear, coefficient --eta).  Bars contain no fills, so
-  impact cannot be measured from them; results are reported for several values.
+* Real: price paths (bar closes), hence the price-risk part of the shortfall, and
+  realized volatility.
+* Assumed: temporary impact (linear, coefficient --eta, as a fraction of price).
+  Bars contain no fills, so impact cannot be measured; several values are reported.
 
 Design
 ------
-* Regular trading hours 09:30-16:00 New York time.  Non-overlapping 30-minute
-  windows starting 10:00, 10:30, ..., 15:30 (the first 30 minutes of each day are
-  used only to initialise trailing volatility).  One step per minute (n = 30).
-* Prices are normalised by the arrival price (close of the bar before the window),
-  so P0 = 1 and time is in units of the window (T = 1), as in the paper.
-* Chronological split: the first half of the days estimates the long-run
-  volatility sigma_bar; strategies are evaluated on the second half only.
-* Strategies: TWAP; AC with sigma_bar; AC re-solved each minute with trailing
-  30-minute realized volatility (adaptive).  Sell Q = 100 contracts.
+* Execution windows: non-overlapping 30 minutes starting 10:00, 10:30, ..., 15:30
+  New York time, one step per bar (30 steps for 1m, 6 for 5m).
+* Prices normalised by the arrival price (close of the bar before the window):
+  P0 = 1, T = 1, as in the paper.
+* Ex-ante volatility: realized variance over the --trail-min minutes (default 6 h)
+  before each step, from all bars including the overnight session, rescaled to 30
+  minutes.  Dividing by an estimated volatility itself fattens tails: with n returns
+  in the estimate, Gaussian returns give roughly a t_n law with excess kurtosis
+  6/(n-4).  This noise floor is reported as "exante_noise_floor"; a long window
+  keeps it small.
+* Per instrument, chronological split: the first half of the days estimates the
+  long-run variance sigma_bar^2; strategies are evaluated on the second half.
+* Strategies: TWAP; AC with sigma_bar; AC re-solved each step with ex-ante vol.
 
-Proposition 4.1 test (no impact assumption needed)
----------------------------------------------------
-For the AC schedule, S = -sum_k I_k (P_{k+1}-P_k) is the price-risk part of the
-shortfall.  If fat tails come from variation in the volatility level across
-windows, S has positive excess kurtosis, while S divided by the trailing 30-minute
-realized volatility known at the start of the window (ex-ante) is close to Gaussian.
-We report both, with bootstrap intervals.
+Proposition 4.1 test (impact-free)
+-----------------------------------
+S = -sum_k I_k (P_{k+1} - P_k) for the AC schedule.  We compare the excess kurtosis
+of S / sigma_bar (instrument-normalised, "unconditional") with that of
+S / sigma_exante (scaled by the volatility known at the start of the window).
+The proposition predicts the first is positive and the second close to zero.
 
-Usage:  python scripts/backtest_bars.py [--data data/ES_1m] [--eta 2.5e-7 --lam 0.05]
+Usage:  python scripts/backtest_bars.py --interval 5m
 """
 import argparse
 import glob
@@ -42,121 +45,90 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from scipy import stats  # noqa: E402
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-
 ap = argparse.ArgumentParser()
-ap.add_argument("--data", default="data/ES_1m")
+ap.add_argument("--interval", default="5m", choices=["1m", "5m"])
+ap.add_argument("--root", default="data")
+ap.add_argument("--symbols", nargs="*", default=None, help="default: every data/<SYM>_<interval> folder")
 ap.add_argument("--eta", type=float, nargs="+", default=[2.5e-8, 2.5e-7, 2.5e-6])
 ap.add_argument("--lam", type=float, default=0.05)
 ap.add_argument("--Q", type=float, default=100.0)
-ap.add_argument("--min-days", type=int, default=20)
+ap.add_argument("--trail-min", type=int, default=360)
 ap.add_argument("--out", default="results")
 ap.add_argument("--fig", default="figures")
 args = ap.parse_args()
 
-files = sorted(glob.glob(os.path.join(args.data, "*.csv.gz")))
-if not files:
-    sys.exit(f"no data in {args.data}; run scripts/fetch_bars.py first")
-bars = pd.concat([pd.read_csv(f, index_col=0) for f in files])
-bars.index = pd.to_datetime(bars.index, utc=True).tz_convert("America/New_York")
-bars = bars[~bars.index.duplicated()].sort_index()
-bars = bars.between_time("09:30", "15:59")
-
-N_STEP = 30
-windows = []  # dict(day, start, P (31,), trail_rv (30,), rv)
-for day, g in bars.groupby(bars.index.date):
-    c = g["Close"]
-    c = c[~c.index.duplicated()]
-    full = pd.date_range(f"{day} 09:30", f"{day} 15:59", freq="1min", tz="America/New_York")
-    c = c.reindex(full)
-    if c.isna().mean() > 0.05:
-        continue
-    c = c.ffill().bfill()
-    lr = np.log(c).diff()
-    for start in pd.date_range(f"{day} 10:00", f"{day} 15:30", freq="30min", tz="America/New_York"):
-        i0 = c.index.get_loc(start)
-        if i0 + N_STEP > len(c):
-            continue
-        P = c.iloc[i0 - 1: i0 + N_STEP].to_numpy()          # arrival = close of previous bar
-        P = P / P[0]
-        # trailing realized variance per window (scaled to the 30-minute horizon), known at each step
-        trail = np.array([np.nansum(lr.iloc[i0 + k - N_STEP: i0 + k].to_numpy() ** 2) for k in range(N_STEP)])
-        rv = float(np.sum(np.diff(np.log(P)) ** 2))
-        windows.append(dict(day=str(day), start=str(start), P=P, trail=trail, rv=rv))
-
-days = sorted({w["day"] for w in windows})
-if len(days) < args.min_days:
-    print(f"warning: only {len(days)} days of data; results will be noisy (target >= {args.min_days})")
-split_day = days[len(days) // 2]
-train = [w for w in windows if w["day"] < split_day]
-test = [w for w in windows if w["day"] >= split_day]
-sigma_bar2 = float(np.mean([w["rv"] for w in train]))  # long-run variance per horizon
+MIN = int(args.interval[:-1])
+N_STEP = 30 // MIN
 dt = 1.0 / N_STEP
+TRAIL = args.trail_min // MIN
+rng = np.random.default_rng(0)
+
+dirs = sorted(glob.glob(os.path.join(args.root, f"*_{args.interval}")))
+if args.symbols:
+    dirs = [d for d in dirs if os.path.basename(d).split("_")[0] in args.symbols]
+if not dirs:
+    sys.exit(f"no data folders data/*_{args.interval}; run scripts/fetch_bars.py first")
 
 
-def schedule_fraction(k, kappa):
+def load(d):
+    files = sorted(glob.glob(os.path.join(d, "*.csv.gz")))
+    if not files:
+        return None
+    b = pd.concat([pd.read_csv(f, index_col=0) for f in files])
+    b.index = pd.to_datetime(b.index, utc=True).tz_convert("America/New_York")
+    return b[~b.index.duplicated()].sort_index()["Close"]
+
+
+def windows_for(close):
+    lr = np.log(close).diff()
+    lr_t = lr.index.values
+    lr_v = lr.to_numpy()
+    out = []
+    for day, g in close.groupby(close.index.date):
+        grid = pd.date_range(f"{day} 09:30", f"{day} 15:59", freq=f"{MIN}min", tz="America/New_York")
+        c = g.reindex(grid)
+        if c.isna().mean() > 0.05:
+            continue
+        c = c.ffill().bfill()
+        for start in pd.date_range(f"{day} 10:00", f"{day} 15:30", freq="30min", tz="America/New_York"):
+            i0 = grid.get_loc(start)
+            if i0 + N_STEP > len(grid):
+                continue
+            P = c.iloc[i0 - 1: i0 + N_STEP].to_numpy()
+            P = P / P[0]
+            trail = []
+            for k in range(N_STEP):
+                t_k = grid[i0 + k].to_datetime64()
+                lo = np.searchsorted(lr_t, t_k - np.timedelta64(args.trail_min, "m"))
+                hi = np.searchsorted(lr_t, t_k)
+                r = lr_v[lo:hi]
+                r = r[np.isfinite(r)]
+                trail.append(np.sum(r ** 2) * 30.0 / args.trail_min if len(r) >= TRAIL // 2 else np.nan)
+            out.append(dict(day=str(day), P=P, trail=np.array(trail), rv=float(np.sum(np.diff(np.log(P)) ** 2))))
+    return out
+
+
+def frac(k, kappa):
     tau, tau_next = 1 - k * dt, 1 - (k + 1) * dt
     if tau_next <= 1e-12:
         return 1.0
-    if kappa < 1e-10:
-        return 1.0 / (N_STEP - k)
     return 1 - np.sinh(kappa * tau_next) / np.sinh(kappa * tau)
 
 
-def run(w, policy, eta, lam):
-    I, cost, impact = args.Q, 0.0, 0.0
-    Ipath = [I]
+def run(w, policy, eta, s2bar):
+    I, cost, impact, Ip = args.Q, 0.0, 0.0, [args.Q]
     for k in range(N_STEP):
         if policy == "TWAP":
             a = 1.0 / (N_STEP - k)
-        elif policy == "AC":
-            a = schedule_fraction(k, np.sqrt(lam * sigma_bar2 / eta))
-        elif policy == "AC-adaptive":
-            s2 = w["trail"][k] if w["trail"][k] > 0 else sigma_bar2
-            a = schedule_fraction(k, np.sqrt(lam * s2 / eta))
-        a = 1.0 if k == N_STEP - 1 else a
-        x = a * I
-        cost += x * (1.0 - w["P"][k] + eta * x / dt)   # sell at P_k minus temporary impact
+        else:
+            s2 = s2bar if policy == "AC" or not np.isfinite(w["trail"][k]) or w["trail"][k] <= 0 else w["trail"][k]
+            a = frac(k, np.sqrt(args.lam * s2 / eta))
+        x = I if k == N_STEP - 1 else a * I
+        cost += x * (1.0 - w["P"][k] + eta * x / dt)
         impact += eta * x * x / dt
         I -= x
-        Ipath.append(I)
-    return cost, np.array(Ipath), impact
-
-
-summary = {"n_days": len(days), "first_day": days[0], "last_day": days[-1], "split_day": split_day,
-           "n_train_windows": len(train), "n_test_windows": len(test),
-           "sigma_bar_per_horizon": float(np.sqrt(sigma_bar2)), "lam": args.lam, "Q": args.Q, "by_eta": {}}
-
-for eta in args.eta:
-    res, imp = {}, {}
-    for pol in ["TWAP", "AC", "AC-adaptive"]:
-        r = [run(w, pol, eta, args.lam) for w in test]
-        res[pol] = np.array([x[0] for x in r])
-        imp[pol] = np.array([x[2] for x in r])
-    out = {"kappaT_AC": float(np.sqrt(args.lam * sigma_bar2 / eta))}
-    for pol, c in res.items():
-        is_bps = c / args.Q * 1e4
-        out[pol] = {"mean_IS_bps": float(is_bps.mean()), "std_IS_bps": float(is_bps.std(ddof=1)),
-                    "mean_impact_cost_bps": float(imp[pol].mean() / args.Q * 1e4),
-                    # E[impact] + lam Var[C]: the expected price move is zero, so its noisy sample mean is left out
-                    "mean_var_objective": float(imp[pol].mean() + args.lam * c.var(ddof=1))}
-    for pol in ["TWAP", "AC-adaptive"]:
-        d = (res[pol] - res["AC"]) / args.Q * 1e4
-        t, p = stats.ttest_1samp(d, 0.0) if len(d) > 2 else (np.nan, np.nan)
-        out[f"{pol}_minus_AC_IS_bps"] = {"mean": float(d.mean()), "t": float(t), "p": float(p)}
-    summary["by_eta"][str(eta)] = out
-
-# ---- Proposition 4.1 test: price-risk part of the AC shortfall (impact-free) -------------
-eta0 = args.eta[len(args.eta) // 2]
-kap = np.sqrt(args.lam * sigma_bar2 / eta0)
-S, S_scaled, S_exante = [], [], []
-for w in windows:
-    _, Ip, _ = run(w, "AC", eta0, args.lam)
-    s = -np.sum(Ip[:-1] * np.diff(w["P"])) / args.Q * 1e4
-    S.append(s)
-    S_scaled.append(s / np.sqrt(max(w["rv"], 1e-16)))
-    S_exante.append(s / np.sqrt(max(w["trail"][0], 1e-16)))
-rng = np.random.default_rng(0)
+        Ip.append(I)
+    return cost, impact, np.array(Ip)
 
 
 def kurt_ci(x):
@@ -165,34 +137,97 @@ def kurt_ci(x):
     return [float(stats.kurtosis(x)), *[float(v) for v in np.percentile(b, [2.5, 97.5])]]
 
 
-summary["prop41_test"] = {
-    "n_windows": len(S),
-    "excess_kurtosis_raw": kurt_ci(S),
-    "excess_kurtosis_scaled_by_window_realized_vol": kurt_ci(S_scaled),
-    "excess_kurtosis_scaled_by_trailing_vol": kurt_ci(S_exante),
-    "note": "Prediction: raw > 0; scaled by trailing (ex-ante) volatility close to 0. Scaling by the window's own realized volatility is reported for reference; self-normalisation biases it below 0 even for Gaussian returns.",
+eta_mid = args.eta[len(args.eta) // 2]
+summary = {"interval": args.interval, "steps_per_window": N_STEP, "trail_min": args.trail_min,
+           "exante_noise_floor": 6.0 / max(TRAIL - 4, 1),
+           "lam": args.lam, "Q": args.Q, "eta": args.eta, "instruments": {}}
+pool = {"S_uncond": [], "S_exante": [], "diff": {str(e): {"TWAP": [], "AC-adaptive": []} for e in args.eta}}
+for d in dirs:
+    sym = os.path.basename(d).split("_")[0]
+    close = load(d)
+    if close is None:
+        continue
+    W = windows_for(close)
+    days = sorted({w["day"] for w in W})
+    if len(days) < 4:
+        print(f"{sym}: only {len(days)} usable days, skipped")
+        continue
+    split = days[len(days) // 2]
+    train = [w for w in W if w["day"] < split]
+    test = [w for w in W if w["day"] >= split]
+    s2bar = float(np.mean([w["rv"] for w in train]))
+    info = {"n_days": len(days), "first_day": days[0], "last_day": days[-1], "n_windows": len(W),
+            "n_test_windows": len(test), "sigma_bar": float(np.sqrt(s2bar)), "by_eta": {}}
+    for eta in args.eta:
+        res = {p: [run(w, p, eta, s2bar) for w in test] for p in ["TWAP", "AC", "AC-adaptive"]}
+        e = {"kappaT_AC": float(np.sqrt(args.lam * s2bar / eta))}
+        for p, r in res.items():
+            c = np.array([x[0] for x in r]); imp = np.array([x[1] for x in r])
+            e[p] = {"mean_IS_bps": float(c.mean() / args.Q * 1e4), "std_IS_bps": float(c.std(ddof=1) / args.Q * 1e4),
+                    "mean_impact_bps": float(imp.mean() / args.Q * 1e4),
+                    "objective": float(imp.mean() + args.lam * c.var(ddof=1))}
+        for p in ["TWAP", "AC-adaptive"]:
+            dd = (np.array([x[0] for x in res[p]]) - np.array([x[0] for x in res["AC"]])) / args.Q * 1e4
+            pool["diff"][str(eta)][p].extend(dd.tolist())
+            t, pv = stats.ttest_1samp(dd, 0.0)
+            e[f"{p}_minus_AC_bps"] = {"mean": float(dd.mean()), "t": float(t), "p": float(pv)}
+        info["by_eta"][str(eta)] = e
+    Su, Se = [], []
+    for w in W:
+        if not np.isfinite(w["trail"][0]) or w["trail"][0] <= 0:
+            continue
+        _, _, Ip = run(w, "AC", eta_mid, s2bar)
+        s = -np.sum(Ip[:-1] * np.diff(w["P"])) / args.Q
+        Su.append(s / np.sqrt(s2bar))
+        Se.append(s / np.sqrt(w["trail"][0]))
+    info["kurtosis_unconditional"] = kurt_ci(Su)
+    info["kurtosis_exante"] = kurt_ci(Se)
+    pool["S_uncond"].extend(Su)
+    pool["S_exante"].extend(Se)
+    summary["instruments"][sym] = info
+    print(f"{sym}: {len(days)} days, {len(W)} windows, sigma_bar={np.sqrt(s2bar):.4f}, "
+          f"kurt uncond {info['kurtosis_unconditional'][0]:.2f}, ex-ante {info['kurtosis_exante'][0]:.2f}")
+
+if not summary["instruments"]:
+    sys.exit("no instrument with enough data")
+summary["pooled"] = {
+    "n_windows": len(pool["S_uncond"]),
+    "kurtosis_unconditional": kurt_ci(pool["S_uncond"]),
+    "kurtosis_exante": kurt_ci(pool["S_exante"]),
+    "strategy_diff_bps": {},
 }
+for e, dd in pool["diff"].items():
+    summary["pooled"]["strategy_diff_bps"][e] = {}
+    for p, v in dd.items():
+        v = np.array(v)
+        t, pv = stats.ttest_1samp(v, 0.0)
+        summary["pooled"]["strategy_diff_bps"][e][p] = {"mean": float(v.mean()), "t": float(t), "p": float(pv), "n": int(len(v))}
 
 os.makedirs(args.out, exist_ok=True)
 os.makedirs(args.fig, exist_ok=True)
-with open(os.path.join(args.out, "backtest_summary.json"), "w") as f:
+with open(os.path.join(args.out, f"backtest_summary_{args.interval}.json"), "w") as f:
     json.dump(summary, f, indent=2)
 
-fig, ax = plt.subplots(1, 2, figsize=(11, 4))
-for x, lab, col in [(S, "raw", "#c0392b"), (S_exante, "scaled by trailing (ex-ante) vol", "#1f3b73")]:
+syms = list(summary["instruments"])
+fig, ax = plt.subplots(1, 2, figsize=(12, 4.2))
+for x, lab, col in [(pool["S_uncond"], "scaled by long-run vol", "#c0392b"), (pool["S_exante"], "scaled by ex-ante vol", "#1f3b73")]:
     z = np.sort((np.asarray(x) - np.mean(x)) / np.std(x))
     q = stats.norm.ppf((np.arange(1, len(z) + 1) - 0.5) / len(z))
-    ax[0].plot(q, z, ".", ms=3, color=col, label=f"{lab} (excess kurt {stats.kurtosis(x):.2f})")
+    ax[0].plot(q, z, ".", ms=2.5, color=col, label=f"{lab} (excess kurt {stats.kurtosis(x):.2f})")
 ax[0].plot([-4, 4], [-4, 4], "k--", lw=1)
-ax[0].set(xlabel="Normal quantiles", ylabel="Standardised quantiles", title="Price-risk part of AC shortfall, ES 30-min windows")
+ax[0].set(xlabel="Normal quantiles", ylabel="Standardised quantiles",
+          title=f"Price-risk part of AC shortfall, pooled ({summary['pooled']['n_windows']} windows, {args.interval} bars)")
 ax[0].legend(fontsize=8)
-etas = [float(e) for e in args.eta]
-for pol, col in [("TWAP", "#7f8c8d"), ("AC", "#1f3b73"), ("AC-adaptive", "#1e8449")]:
-    ax[1].plot(etas, [summary["by_eta"][str(e)][pol]["mean_var_objective"] for e in args.eta], "o-", color=col, label=pol)
-ax[1].set(xscale="log", yscale="log", xlabel=r"assumed impact $\eta$", ylabel=r"$E[C]+\lambda\,\mathrm{Var}[C]$ (test windows)",
-          title="Out-of-sample objective vs assumed impact")
-ax[1].legend()
+xs = np.arange(len(syms))
+for j, (key, lab, col) in enumerate([("kurtosis_unconditional", "long-run vol", "#c0392b"), ("kurtosis_exante", "ex-ante vol", "#1f3b73")]):
+    v = np.array([summary["instruments"][s][key] for s in syms])
+    ax[1].errorbar(xs + (j - 0.5) * 0.25, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt="o", color=col, capsize=3, label=f"scaled by {lab}")
+ax[1].axhline(0, color="grey", ls="--")
+ax[1].set_xticks(xs)
+ax[1].set_xticklabels(syms)
+ax[1].set(ylabel="Excess kurtosis (95% bootstrap)", title="By instrument")
+ax[1].legend(fontsize=8)
 fig.tight_layout()
-fig.savefig(os.path.join(args.fig, "fig_backtest_bars.png"), dpi=200, bbox_inches="tight")
-fig.savefig(os.path.join(args.fig, "fig_backtest_bars.pdf"), bbox_inches="tight")
-print(json.dumps(summary, indent=2))
+fig.savefig(os.path.join(args.fig, f"fig_backtest_{args.interval}.png"), dpi=200, bbox_inches="tight")
+fig.savefig(os.path.join(args.fig, f"fig_backtest_{args.interval}.pdf"), bbox_inches="tight")
+print(json.dumps(summary["pooled"], indent=2))
