@@ -1,0 +1,96 @@
+name: Long-history backtest (Dukascopy)
+
+# Downloads several years of 1-minute bars from Dukascopy's public feed with the
+# dukascopy-node CLI, runs the backtest on the runner and commits ONLY the results
+# (JSON + figures).  Raw prices are kept as a short-lived workflow artifact and are
+# not committed: Dukascopy's terms do not allow redistribution.
+# Instruments are index/commodity CFDs (quotes, not exchange trades); their volume
+# field is tick volume, so this sample is used for the tail-risk tests, not impact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      from_year:
+        description: "First year"
+        default: "2019"
+      to_year:
+        description: "Last year (inclusive)"
+        default: "2025"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: long-history
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { inst: usa500idxusd, sym: ES }
+          - { inst: usatechidxusd, sym: NQ }
+          - { inst: usa30idxusd, sym: YM }
+          - { inst: lightcmdusd, sym: CL }
+          - { inst: xauusd, sym: GC }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas
+      - name: Download 1-minute bars year by year
+        run: |
+          mkdir -p raw
+          for y in $(seq ${{ github.event.inputs.from_year }} ${{ github.event.inputs.to_year }}); do
+            npx --yes dukascopy-node@1 -i ${{ matrix.inst }} -from $y-01-01 -to $((y+1))-01-01 \
+              -t m1 -f csv -v -vu units -dir raw -fn ${{ matrix.inst }}-$y \
+              -bs 5 -r 5 -rp 2000 -ch || echo "::warning::${{ matrix.inst }} $y failed"
+            ls -la raw/${{ matrix.inst }}-$y.csv 2>/dev/null || true
+          done
+      - name: Convert to daily New York files
+        run: python scripts/convert_dukascopy.py --sym ${{ matrix.sym }} --root dkdata raw/${{ matrix.inst }}-*.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dk-${{ matrix.sym }}
+          path: dkdata
+          retention-days: 7
+
+  backtest:
+    needs: download
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dk-*
+          path: dkdata
+          merge-multiple: true
+      - name: Backtest, 5-minute and 1-minute
+        run: |
+          mkdir -p results/long figures/long
+          python scripts/backtest_bars.py --root dkdata --interval 5m --out results/long --fig figures/long
+          python scripts/backtest_bars.py --root dkdata --interval 1m --out results/long --fig figures/long
+      - name: Commit results only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
+          git add results/long figures/long
+          if git diff --cached --quiet; then echo "no change"; else
+            git commit -m "results: long-history Dukascopy backtest $(date -u +%F)"
+            git pull --rebase && git push
+          fi

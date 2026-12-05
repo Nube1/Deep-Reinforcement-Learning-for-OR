@@ -278,3 +278,87 @@ def rfsv_excess_kurtosis_theory(w, H, nu, horizon_years=HORIZON_YEARS):
 def cvar(x, alpha):
     q = np.quantile(x, alpha)
     return x[x >= q].mean()
+
+
+# ---------------------------------------------------------------------------
+# N-player game with permanent price impact (price channel)
+#   P_t = P_0 + sigma W_t - gamma * sum_j (Q_j - I_j(t)),  execution price P_t - eta v_i
+#   E[IS_i] + lam_i Var = int eta v_i^2 + gamma v_i sum_{j != i}(Q_j - I_j) + lam_i sigma^2 I_i^2 dt + gamma Q_i^2/2
+# Open-loop Nash (Euler-Lagrange):  2 eta I_i'' + gamma sum_{j!=i} I_j' = 2 lam_i sigma^2 I_i
+# ---------------------------------------------------------------------------
+def perm_nash_symmetric(t, Q, eta, gamma, lam, sigma, N, T=1.0):
+    """Closed-form symmetric equilibrium: I = A e^{r1 t} + B e^{r2 t},
+    with r the roots of 2 eta r^2 + gamma (N-1) r - 2 lam sigma^2 = 0."""
+    c = gamma * (N - 1)
+    disc = np.sqrt(c ** 2 + 16 * eta * lam * sigma ** 2)
+    r1, r2 = (-c - disc) / (4 * eta), (-c + disc) / (4 * eta)
+    if abs(r2) < 1e-12:  # lam = 0: I = A + B e^{r1 t}
+        B = Q / (1 - np.exp(r1 * T))
+        return Q - B + B * np.exp(r1 * t)
+    # A + B = Q,  A e^{r1 T} + B e^{r2 T} = 0 ; use shifted exponentials for stability
+    e1, e2 = np.exp(r1 * t), np.exp(r2 * (t - T))
+    # I = a e^{r1 t} + b e^{r2 (t-T)}
+    M = np.array([[1.0, np.exp(-r2 * T)], [np.exp(r1 * T), 1.0]])
+    a, b = np.linalg.solve(M, np.array([Q, 0.0]))
+    return a * e1 + b * e2
+
+
+def perm_nash_general(t, Q, eta, gamma, lams, sigma, T=1.0):
+    """Heterogeneous equilibrium by solving the linear two-point BVP exactly
+    (first-order system, matrix exponential).  Returns array (N, len(t))."""
+    from scipy.linalg import expm
+    lams = np.asarray(lams, dtype=float)
+    N = len(lams)
+    Q = np.broadcast_to(np.asarray(Q, dtype=float), (N,)).copy()
+    G = gamma * (np.ones((N, N)) - np.eye(N))
+    D = np.diag(2 * lams * sigma ** 2)
+    C = np.block([[np.zeros((N, N)), np.eye(N)], [D / (2 * eta), -G / (2 * eta)]])
+    Phi = expm(C * T)
+    v0 = np.linalg.solve(Phi[:N, N:], -Phi[:N, :N] @ Q)
+    z0 = np.concatenate([Q, v0])
+    return np.array([(expm(C * s) @ z0)[:N] for s in t]).T
+
+
+def perm_best_response(t, Q, eta, gamma, lam, sigma, others_sold, T=1.0):
+    """Exact discrete best response under permanent impact.
+
+    Step k: trader sells x_k at price P0 - gamma*(own+others sold before k) - eta x_k/dt.
+    Cost  sum eta x_k^2/dt + gamma x_k (X_{<k} + Y_{<k}) + lam sigma^2 I_{k+1}^2 dt,
+    with Y the others' cumulative sales (given).  Quadratic programme with sum x = Q.
+    """
+    n = len(t) - 1
+    dt = T / n
+    L = np.tril(np.ones((n, n)), -1)           # X_{<k} = L x
+    U = np.tril(np.ones((n, n)))                # X_{<=k} = U x ; I_{k+1} = Q - U x
+    Ycum = np.concatenate([[0.0], np.cumsum(others_sold)[:-1]])
+    H = 2 * eta / dt * np.eye(n) + gamma * (L + L.T) + 2 * lam * sigma ** 2 * dt * U.T @ U
+    g = gamma * Ycum - 2 * lam * sigma ** 2 * dt * Q * U.T @ np.ones(n)
+    K = np.block([[H, np.ones((n, 1))], [np.ones((1, n)), np.zeros((1, 1))]])
+    x = np.linalg.solve(K, np.concatenate([-g, [Q]]))[:n]
+    return Q - np.concatenate([[0.0], np.cumsum(x)])
+
+
+def perm_discrete_nash(n, Q, eta, gamma, lam, sigma, N, T=1.0):
+    """Exact symmetric Nash equilibrium of the n-step discrete game (each player
+    solves the quadratic programme of perm_best_response; stacking the first-order
+    conditions with x_j = x_i gives one linear system).  Converges to
+    perm_nash_symmetric at rate O(T/n)."""
+    dt = T / n
+    L = np.tril(np.ones((n, n)), -1)
+    U = np.tril(np.ones((n, n)))
+    H = 2 * eta / dt * np.eye(n) + gamma * (L + L.T) + 2 * lam * sigma ** 2 * dt * U.T @ U
+    A = H + gamma * (N - 1) * L
+    c = 2 * lam * sigma ** 2 * dt * Q * U.T @ np.ones(n)
+    K = np.block([[A, np.ones((n, 1))], [np.ones((1, n)), np.zeros((1, 1))]])
+    x = np.linalg.solve(K, np.concatenate([c, [Q]]))[:n]
+    return np.linspace(0, T, n + 1), Q - np.concatenate([[0.0], np.cumsum(x)])
+
+
+def perm_mfg(t, I0, eta, gamma_tilde, lam, sigma, T=1.0):
+    """Mean-field limit with gamma = gamma_tilde / N: the mean solves
+    2 eta m'' + gamma_tilde m' = 2 lam sigma^2 m, deviations follow AC with eta."""
+    I0 = np.asarray(I0, dtype=float)
+    m = perm_nash_symmetric(t, 1.0, eta, gamma_tilde, lam, sigma, N=2, T=T)  # gamma*(N-1)=gamma_tilde
+    dev = ac_inventory(t, 1.0, np.sqrt(lam * sigma ** 2 / eta), T)
+    m0 = I0.mean()
+    return m0 * m[None, :] + (I0 - m0)[:, None] * dev[None, :]
