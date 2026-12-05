@@ -16,11 +16,11 @@ python scripts/fill_paper_table.py path/to/manuscript_template.tex   # writes th
 
 Outputs go to `figures/` (PNG and PDF) and `results/` (JSON summaries, evaluation arrays, trained models).
 
-## Market data pipeline (1-minute ES bars)
+## Market data pipeline (intraday futures bars)
 
-`.github/workflows/fetch-data.yml` runs `scripts/fetch_bars.py` every weekday on GitHub's runners. It downloads the last 7 days of 1-minute `ES=F` bars from Yahoo Finance and commits one file per day to `data/ES_1m/`. Yahoo only serves about 30 days of 1-minute history, so the archive grows from the first run onward. The workflow can also be started by hand from the Actions tab ("Run workflow"). Scheduled runs only start once this file is on the default branch.
+`.github/workflows/fetch-data.yml` runs `scripts/fetch_bars.py` on GitHub's runners every weekday. By default it covers ES, NQ, YM, RTY, CL and GC futures from Yahoo Finance and saves one file per day to `data/<SYMBOL>_<interval>/`. Each run fetches the last 7 days of 1-minute bars and the last 60 days of 5-minute bars. To backfill, start it by hand (Actions → "Fetch intraday futures bars" → Run workflow): this also walks back through the full ~30 days of 1-minute history Yahoo keeps. Yahoo's terms restrict redistributing its data; check them before making `data/` public.
 
-`python scripts/backtest_bars.py` replays non-overlapping 30-minute windows (10:00–16:00 New York time). Volatility is estimated on the first half of the days, and TWAP, AC and volatility-adaptive AC are evaluated on the second half. Price paths are real. **Impact is assumed** (linear, several values of η), because bars contain no fills. The script also tests the mechanism of Proposition 4.1 without any impact assumption: the price-risk part of the AC shortfall should have positive excess kurtosis, which should disappear when each window is scaled by its ex-ante volatility. Aim for at least 40 trading days before drawing conclusions. `python scripts/make_market_section.py <paper_dir>` then rewrites the paper's market-data section (`market_section.tex`, `market_macros.tex`) from `results/backtest_summary.json`. Yahoo's terms restrict redistribution of its data; check them before making the repository public with `data/` in it.
+`python scripts/backtest_bars.py --interval 5m` (and `--interval 1m`) replays 30-minute windows (10:00–16:00 New York time) for every instrument. Price paths are real; **impact is assumed**, because bars contain no fills. The script runs the impact-free test of Proposition 4.1 and an out-of-sample comparison of TWAP, AC and adaptive AC. `python scripts/make_market_section.py <paper_dir>` then rewrites the paper's market-data section from the results.
 
 ## Layout
 

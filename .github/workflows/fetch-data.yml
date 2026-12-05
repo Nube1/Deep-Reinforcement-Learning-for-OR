@@ -1,9 +1,17 @@
-name: Fetch ES 1-minute bars
+name: Fetch intraday futures bars
 
 on:
   schedule:
     - cron: "17 22 * * 1-5"   # 22:17 UTC on weekdays, after the US cash close
   workflow_dispatch:
+    inputs:
+      tickers:
+        description: "Yahoo tickers, space separated"
+        default: "ES=F NQ=F YM=F RTY=F CL=F GC=F"
+      backfill:
+        description: "Also fetch the longest history Yahoo allows (30 days of 1m, 60 days of 5m)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -15,21 +23,54 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    env:
+      TICKERS: ${{ github.event.inputs.tickers || 'ES=F NQ=F YM=F RTY=F CL=F GC=F' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install "yfinance>=0.2.40" pandas
-      - run: python scripts/fetch_bars.py --ticker ES=F --days 7 --out data/ES_1m
+      - name: 1-minute bars (last 7 days)
+        run: python scripts/fetch_bars.py --tickers $TICKERS --interval 1m --days 7
+      - name: 5-minute bars (last 60 days)
+        run: python scripts/fetch_bars.py --tickers $TICKERS --interval 5m --days 60
+      - name: 1-minute backfill (days 8-30)
+        if: ${{ github.event.inputs.backfill == 'true' }}
+        run: |
+          # Yahoo serves at most 7 days of 1m bars per request; walk back in 7-day chunks.
+          python - <<'EOF'
+          import os, subprocess, datetime as dt
+          import pandas as pd, yfinance as yf
+          tickers = os.environ["TICKERS"].split()
+          end = dt.date.today()
+          for t in tickers:
+              sym = t.replace("=F", "")
+              out = f"data/{sym}_1m"; os.makedirs(out, exist_ok=True)
+              for k in range(1, 5):
+                  e = end - dt.timedelta(days=7 * k); s = e - dt.timedelta(days=7)
+                  try:
+                      df = yf.download(t, start=s, end=e, interval="1m", progress=False, auto_adjust=False, prepost=True)
+                  except Exception as ex:
+                      print(t, s, e, ex); continue
+                  if df.empty: continue
+                  if isinstance(df.columns, pd.MultiIndex): df.columns = df.columns.get_level_values(0)
+                  df = df[["Open","High","Low","Close","Volume"]].dropna(subset=["Close"])
+                  df.index = pd.to_datetime(df.index, utc=True).tz_convert("America/New_York"); df.index.name = "timestamp"
+                  for day, g in df.groupby(df.index.date):
+                      p = f"{out}/{day}.csv.gz"
+                      if os.path.exists(p) and len(pd.read_csv(p, index_col=0)) >= len(g): continue
+                      g.to_csv(p, compression="gzip")
+                  print(t, s, e, len(df))
+          EOF
       - name: Commit new data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
-          git add data/ES_1m
+          git add data
           if git diff --cached --quiet; then
             echo "no new data"
           else
-            git commit -m "data: ES 1-minute bars $(date -u +%F)"
+            git commit -m "data: intraday bars $(date -u +%F)"
             git push
           fi
