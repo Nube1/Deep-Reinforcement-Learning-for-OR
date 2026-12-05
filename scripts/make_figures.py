@@ -15,8 +15,8 @@ from scipy import stats  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from execdrl.model import (ACParams, HestonParams, ac_inventory, ac_rate, ac_objective,  # noqa: E402
-                           best_response, cvar, discrete_cost, heston_excess_kurtosis_theory,
-                           mfg_inventory, nash_kappa, nash_trajectories, power_impact_optimum,
+                           cvar, discrete_cost, heston_excess_kurtosis_theory, perm_discrete_nash,
+                           perm_mfg, perm_nash_general, perm_nash_symmetric, power_impact_optimum,
                            rfsv_excess_kurtosis_theory, simulate_heston, simulate_rfsv)
 
 os.makedirs("figures", exist_ok=True)
@@ -25,8 +25,7 @@ plt.rcParams.update({"figure.dpi": 120, "font.size": 10, "axes.grid": True, "gri
                      "axes.spines.top": False, "axes.spines.right": False})
 NAVY, RED, GREEN, AMBER, GREY = "#1f3b73", "#c0392b", "#1e8449", "#d68910", "#7f8c8d"
 p = ACParams()
-ALPHA = 5e-8
-out = {"params": dict(eta=p.eta, lam=p.lam, sigma=p.sigma, T=p.T, Q=p.Q, alpha=ALPHA, kappa=p.kappa)}
+out = {"params": dict(eta=p.eta, lam=p.lam, sigma=p.sigma, T=p.T, Q=p.Q, kappa=p.kappa)}
 t = np.linspace(0, 1, 1001)
 
 
@@ -166,79 +165,96 @@ save(fig, "fig_rough_vol")
 out["rough_vol"] = {str(H): v for H, v in rk.items()}
 out["rough_vol_monotone_on_grid"] = bool(np.all(np.diff(th) < 0))
 
-# ---------------------------------------------------------------- Fig: symmetric Nash
+# ================================================================ Permanent-impact game
+# Price P_t = P_0 + sigma W_t - gamma * (total sold by all agents up to t); temporary cost eta v^2.
+GAMMA = 1e-6
+
+
+def game_cost(tt, I, others_cum, lam, gamma=GAMMA):
+    """Expected cost + lam*variance of one agent, permanent own-impact term gamma Q^2/2 included."""
+    v = -np.gradient(I, tt)
+    Q0 = I[0]
+    return float(np.trapezoid(p.eta * v ** 2 + gamma * v * others_cum + lam * p.sigma ** 2 * I ** 2, tt)
+                 + gamma * Q0 ** 2 / 2)
+
+
 Ns = [1, 2, 5, 10, 20]
 fig, ax = plt.subplots(1, 2, figsize=(12, 4.2))
 cols = plt.cm.viridis(np.linspace(0.1, 0.85, len(Ns)))
 for N, c in zip(Ns, cols):
-    ax[0].plot(t, ac_inventory(t, p.Q, nash_kappa(p.eta, ALPHA, p.lam, p.sigma, N, scaled=False)), color=c, label=f"N={N}")
-ax[0].set(xlabel="$t/T$", ylabel="Inventory per agent", title=r"Unscaled interaction $\alpha\, v_i\sum_j v_j$")
+    ax[0].plot(t, perm_nash_symmetric(t, p.Q, p.eta, GAMMA, p.lam, p.sigma, N), color=c, label=f"N={N}")
+ax[0].set(xlabel="$t/T$", ylabel="Inventory per agent",
+          title=rf"Nash equilibrium, permanent impact $\gamma={GAMMA:g}$")
 ax[0].legend(fontsize=8)
-Nr = np.arange(1, 51)
-kap_s = [nash_kappa(p.eta, ALPHA, p.lam, p.sigma, N, scaled=True) for N in Nr]
-ax[1].plot(Nr, kap_s, "o-", ms=3, color=NAVY, label=r"Nash, $\eta+\alpha(N+1)/(2N)$")
-ax[1].axhline(np.sqrt(p.lam * p.sigma ** 2 / (p.eta + ALPHA / 2)), color=RED, ls="--", label=r"Mean-field limit $\eta+\alpha/2$")
-ax[1].axhline(np.sqrt(p.lam * p.sigma ** 2 / (p.eta + ALPHA)), color=GREY, ls=":", label=r"Draft's claim $\eta+\alpha$")
-ax[1].set(xlabel="N", ylabel=r"$\kappa_N T$", title=r"Mean-field scaling $(\alpha/N)\, v_i\sum_j v_j$")
-ax[1].legend(fontsize=8)
+# price of anarchy: Nash cost / cooperative cost (cooperative optimum is AC, cross term integrates out)
+Nr = np.arange(1, 31)
+poa, front = [], []
+for N in Nr:
+    I = perm_nash_symmetric(t, p.Q, p.eta, GAMMA, p.lam, p.sigma, N)
+    Jn = game_cost(t, I, (N - 1) * (p.Q - I), p.lam)
+    Ia = ac_inventory(t, p.Q, p.kappa)
+    Jc = game_cost(t, Ia, (N - 1) * (p.Q - Ia), p.lam)
+    poa.append(Jn / Jc)
+    front.append(1 - np.interp(0.25, t, I) / p.Q)
+ax[1].plot(Nr, poa, "o-", ms=3, color=NAVY, label="Nash / cooperative cost per agent")
+ax2 = ax[1].twinx()
+ax2.plot(Nr, front, "s-", ms=3, color=RED, label=r"Fraction sold by $T/4$")
+ax2.set_ylabel(r"Fraction sold by $T/4$", color=RED)
+ax2.grid(False)
+ax[1].set(xlabel="N", ylabel="Cost ratio", title="Front-running race and its cost")
+h1, l1 = ax[1].get_legend_handles_labels(); h2, l2 = ax2.get_legend_handles_labels()
+ax[1].legend(h1 + h2, l1 + l2, fontsize=8, loc="center right")
 save(fig, "fig_nash")
+out["game"] = dict(gamma=GAMMA,
+                   I_quarter={str(N): float(np.interp(0.25, t, perm_nash_symmetric(t, p.Q, p.eta, GAMMA, p.lam, p.sigma, N))) for N in Ns},
+                   price_of_anarchy={str(N): float(poa[N - 1]) for N in [1, 2, 5, 10, 20, 30]},
+                   carlin_lam0_N5_I_quarter=float(perm_nash_symmetric(np.array([0.25]), p.Q, p.eta, GAMMA, 0.0, p.sigma, 5)[0]))
 
-# numerical check of the closed form by best-response iteration (scaled case)
-tb = np.linspace(0, 1, 401)
+# verification: exact discrete Nash equilibrium converges to the closed form at rate O(1/n)
 chk = {}
-for N in [2, 5, 20]:
-    Ib = ac_inventory(tb, p.Q, p.kappa)
-    for _ in range(400):
-        vb = -np.diff(Ib) / (tb[1] - tb[0])
-        Ib = 0.5 * Ib + 0.5 * best_response(tb, p.Q, p.eta, ALPHA * 20, p.lam, p.sigma, (N - 1) * vb, N, True)
-    chk[N] = dict(err_corrected=float(np.abs(Ib - ac_inventory(tb, p.Q, nash_kappa(p.eta, ALPHA * 20, p.lam, p.sigma, N))).max()),
-                  err_draft=float(np.abs(Ib - ac_inventory(tb, p.Q, np.sqrt(p.lam * p.sigma ** 2 / (p.eta + ALPHA * 20)))).max()))
-out["nash_best_response_check_alpha"] = ALPHA * 20
-out["nash_best_response_check"] = chk
-
-# per-agent equilibrium cost vs N (unscaled interaction), exact
-costs = []
-for N in Ns:
-    k = nash_kappa(p.eta, ALPHA, p.lam, p.sigma, N, scaled=False)
-    Ii = ac_inventory(t, p.Q, k)
-    vi = -np.gradient(Ii, t)
-    J = np.trapezoid(p.eta * vi ** 2 + ALPHA * N * vi ** 2 + p.lam * p.sigma ** 2 * Ii ** 2, t)
-    costs.append(J)
-out["nash_cost_unscaled"] = {str(N): float(c) for N, c in zip(Ns, costs)}
+for N in [2, 10]:
+    chk[str(N)] = {}
+    for nn in [100, 400, 1600]:
+        tg, Ig = perm_discrete_nash(nn, p.Q, p.eta, GAMMA, p.lam, p.sigma, N)
+        chk[str(N)][str(nn)] = float(np.abs(Ig - perm_nash_symmetric(tg, p.Q, p.eta, GAMMA, p.lam, p.sigma, N)).max())
+out["game_discrete_check"] = chk
+# heterogeneous solver against the symmetric closed form
+out["game_general_vs_closed"] = float(np.abs(perm_nash_general(t[::10], p.Q, p.eta, GAMMA, [p.lam] * 5, p.sigma)[0]
+                                             - perm_nash_symmetric(t[::10], p.Q, p.eta, GAMMA, p.lam, p.sigma, 5)).max())
 
 # ---------------------------------------------------------------- Fig: heterogeneous Nash
-lams = np.array([0.01, 0.03, 0.05, 0.10, 0.20])
-alpha_h = 5e-7
-Tr = nash_trajectories(t, p.Q, p.eta, alpha_h, lams, p.sigma, scaled=True)
+lams = np.array([0.0, 0.01, 0.05, 0.10, 0.20])
+Tr = perm_nash_general(t, p.Q, p.eta, GAMMA, lams, p.sigma)
 fig, ax = plt.subplots(figsize=(6.5, 4))
 for i, (lm, c) in enumerate(zip(lams, plt.cm.plasma(np.linspace(0.1, 0.85, len(lams))))):
     ax.plot(t, Tr[i], color=c, label=fr"$\lambda_i={lm}$")
-    ax.plot(t, ac_inventory(t, p.Q, np.sqrt(lm * p.sigma ** 2 / p.eta)), color=c, ls=":", lw=1)
+    k = np.sqrt(lm * p.sigma ** 2 / p.eta)
+    ax.plot(t, ac_inventory(t, p.Q, k) if k > 0 else p.Q * (1 - t), color=c, ls=":", lw=1)
 ax.set(xlabel="$t/T$", ylabel="Inventory", title="Heterogeneous Nash (solid) vs stand-alone AC (dotted)")
 ax.legend(fontsize=8)
 save(fig, "fig_hetero_nash")
-out["hetero"] = dict(alpha=alpha_h, lams=lams.tolist(),
-                     I_half_nash=[float(np.interp(0.5, t, Tr[i])) for i in range(len(lams))],
-                     I_half_alone=[float(ac_inventory(0.5, p.Q, np.sqrt(lm * p.sigma ** 2 / p.eta))) for lm in lams])
+out["hetero"] = dict(gamma=GAMMA, lams=lams.tolist(),
+                     I_quarter_nash=[float(np.interp(0.25, t, Tr[i])) for i in range(len(lams))],
+                     I_quarter_alone=[float(np.interp(0.25, t, ac_inventory(t, p.Q, np.sqrt(lm * p.sigma ** 2 / p.eta))
+                                                      if lm > 0 else p.Q * (1 - t))) for lm in lams])
 
 # ---------------------------------------------------------------- Fig: mean-field limit
 rng = np.random.default_rng(11)
-alpha_m = 5e-7
+GT = 1e-5  # gamma = GT / N : aggregate permanent impact of the whole crowd stays fixed
 errs = []
 NN = [2, 5, 10, 20, 50, 100, 200]
+ts = t[::5]
 for N in NN:
     I0 = rng.normal(p.Q, 5, N)
-    Tr = np.empty((N, len(t)))
-    # symmetric lam, heterogeneous Q_i: exact Nash via linear system
-    Tr = nash_trajectories(t, I0, p.eta, alpha_m, [p.lam] * N, p.sigma, scaled=True)
-    Mf = mfg_inventory(t, I0, p.eta, alpha_m, p.lam, p.sigma)
-    errs.append(np.abs(Tr - Mf).max())
+    Tr = perm_nash_general(ts, I0, p.eta, GT / N, [p.lam] * N, p.sigma)
+    errs.append(np.abs(Tr - perm_mfg(ts, I0, p.eta, GT, p.lam, p.sigma)).max())
 I0 = rng.normal(p.Q, 5, 1000)
-Mf = mfg_inventory(t, I0, p.eta, alpha_m, p.lam, p.sigma)
+Mf = perm_mfg(t, I0, p.eta, GT, p.lam, p.sigma)
 fig, ax = plt.subplots(1, 2, figsize=(12, 4.2))
 for i in range(60):
     ax[0].plot(t, Mf[i], color=NAVY, alpha=0.15, lw=0.7)
-ax[0].plot(t, Mf.mean(0), color=RED, lw=2, label=r"Mean inventory ($\eta+\alpha/2$)")
+ax[0].plot(t, Mf.mean(0), color=RED, lw=2, label="Mean inventory")
+ax[0].plot(t, ac_inventory(t, p.Q, p.kappa), color=GREY, ls="--", label="Almgren-Chriss")
 ax[0].set(xlabel="$t/T$", ylabel="Inventory", title="Mean-field equilibrium, 1000 agents, $I_0\\sim N(100,5^2)$")
 ax[0].legend()
 ax[1].loglog(NN, errs, "o-", color=NAVY, label="max |N-player Nash - MFG|")
@@ -246,7 +262,7 @@ ax[1].loglog(NN, errs[0] * NN[0] / np.array(NN), "--", color=GREY, label="$O(1/N
 ax[1].set(xlabel="N", ylabel="sup error (contracts)", title="Convergence of N-player Nash to the MFG solution")
 ax[1].legend()
 save(fig, "fig_mfg")
-out["mfg_convergence"] = {str(N): float(e) for N, e in zip(NN, errs)}
+out["mfg"] = dict(gamma_tilde=GT, convergence={str(N): float(e) for N, e in zip(NN, errs)})
 
 with open("results/analytic_summary.json", "w") as f:
     json.dump(out, f, indent=2)

@@ -120,7 +120,7 @@ Pooled & & {P['n_windows']} & & {ci(ku)} & {ci(ke)} & \\\\
 \\end{{tabular}}
 \\end{{table}}
 
-\\paragraph{{Strategies}} Bars contain no fills, so temporary impact cannot be measured from them; we assume linear impact, although measured impact is closer to a square-root law \\citep{{Almgren2005,Toth2011}}. Volatility is estimated on the first half of each contract's sample, and the strategies are compared on the second half (Table~\\ref{{tab:market_strat}}). Under these assumptions the differences between TWAP, static and adaptive Almgren--Chriss are fractions of a basis point, against shortfall standard deviations of several basis points.{strat_sig} Ranking execution strategies on market data requires order-book data with fills, which we leave to future work.
+\\paragraph{{Strategies under linear impact}} With the linear impact of the simulations, volatility estimated on the first half of each contract's sample and the strategies compared on the second half (Table~\\ref{{tab:market_strat}}), the differences between TWAP, static and adaptive Almgren--Chriss are fractions of a basis point, against shortfall standard deviations of several basis points.{strat_sig} Section~\\ref{{sec:impactcal}} replaces the assumed coefficient by a calibrated one.
 
 \\begin{{table}}[t]
 \\centering
@@ -143,6 +143,138 @@ $\\eta$ & TWAP $-$ AC & AC-adaptive $-$ AC & Windows \\\\
 \\label{{fig:market}}
 \\end{{figure}}
 """
+# ---------------------------------------------------------------- calibrated impact
+imp_txt = ""
+if os.path.exists("results/impact_calibration.json"):
+    ic = json.load(open("results/impact_calibration.json"))
+    isyms = [k for k in ic if not k.startswith("_")]
+    Ys = sorted({r["Y"] for r in ic["_pooled"]}); phis = sorted({r["phi"] for r in ic["_pooled"]}); kTs = sorted({r["kT"] for r in ic["_pooled"]})
+    Ym, pm = Ys[-1], phis[len(phis) // 2]
+
+    def cfg(sym, phi, kT, Y=Ym):
+        return ic[sym]["configs"][f"Y={Y},phi={phi},kT={kT}"]
+    lin = ic["_paper_linear_twap_cost_bps"]
+    c_mid = [cfg(s_, pm, kTs[0])["c_hat_bps"] for s_ in isyms]
+    real_mid = [cfg(s_, pm, kTs[0])["strategies"]["TWAP"]["impact_bps"] for s_ in isyms]
+    excess = 100 * (sum(r / c for r, c in zip(real_mid, c_mid)) / len(isyms) - 1)
+    rows_i = []
+    for s_ in isyms:
+        v = ic[s_]
+        cs = " & ".join(f"{cfg(s_, ph, kTs[0])['c_hat_bps']:.1f}" for ph in phis)
+        rows_i.append(f"{s_} & {v['sigma_D_bps']:.0f} & {v['V_D']/1e3:,.0f} & {100*v['window_share_of_day']:.1f} & {cs} & "
+                      f"{cfg(s_, pm, kTs[0])['strategies']['TWAP']['impact_bps']:.1f} \\\\")
+    pool = {(r["Y"], r["phi"], r["kT"], r["strategy"]): r for r in ic["_pooled"]}
+    snames = {"AC_linear": "AC, linearised $\\eta_{\\rm eq}$", "AC_adaptive": "AC-adaptive, $\\eta_{\\rm eq}$", "Power_opt": "Optimum under $|v|^{3/2}$"}
+    rows_s = []
+    for st in ["AC_linear", "AC_adaptive", "Power_opt"]:
+        rows_s.append(snames[st] + " & " + " & ".join(f"{pool[(Ym, ph, kT, st)]['objective_vs_twap_pct']:+.1f}" for kT in kTs for ph in phis) + " \\\\")
+    def obj(st, kT, ph=pm, Y=Ym):
+        return pool[(Y, ph, kT, st)]["objective_vs_twap_pct"]
+    best = {kT: min(["AC_linear", "AC_adaptive", "Power_opt"], key=lambda st: obj(st, kT)) for kT in kTs}
+    gap = [obj("AC_linear", kT) - obj("Power_opt", kT) for kT in kTs]
+    lowY = [cfg(s_, pm, kTs[0], Ys[0])["c_hat_bps"] for s_ in isyms]
+    trio = ["AC_linear", "AC_adaptive", "Power_opt"]
+    allcfg = [(Y, ph, kT) for Y in Ys for ph in phis for kT in kTs]
+    pow_best = all(min(trio, key=lambda st: pool[(c[0], c[1], c[2], st)]["objective_vs_twap_pct"]) == "Power_opt" for c in allcfg)
+    lin_worst = all(max(trio, key=lambda st: pool[(c[0], c[1], c[2], st)]["objective_vs_twap_pct"]) == "AC_linear" for c in allcfg)
+    pow_faster = all(pool[(c[0], c[1], c[2], "Power_opt")]["impact_bps"] > pool[(c[0], c[1], c[2], "AC_linear")]["impact_bps"] for c in allcfg)
+    if pow_best:
+        rank_txt = "The schedule that is optimal for the concave cost has the best objective in every configuration."
+    else:
+        rank_txt = "The best schedule is " + ", ".join(f"{best[k].replace('_', ' ')} at $\\kappa T={k:g}$" for k in kTs) + "."
+    why_txt = (" The concave-cost optimum trades faster than the linearised rule (its realized impact is higher): under concave impact, fast trading costs less than the linear model believes, so the linear rule front-loads too little."
+               if pow_faster else "")
+    robust_txt = ("This ranking holds at every value of $Y$, $\\phi$ and $\\kappa T$ considered." if (pow_best and lin_worst)
+                  else "The ranking varies across $Y$, $\\phi$ and $\\kappa T$; full results are in the replication files.")
+    imp_txt = f"""
+\\subsection{{Impact calibrated to the square-root law}}\\label{{sec:impactcal}}
+Bars contain no fills, so impact cannot be measured from them. It can, however, be calibrated. Studies of large proprietary and broker metaorder data find that the average cost per unit of a metaorder of size $Q$ is close to $Y\\sigma_D\\sqrt{{Q/V_D}}$, where $\\sigma_D$ is daily volatility, $V_D$ daily volume and $Y$ a constant of order one \\citep{{Almgren2005,Toth2011,Bucci2019,Bouchaud2018}}. Every input except $Y$ is observable in our bars, so we set $Y\\in\\{{{', '.join(f'{y:g}' for y in Ys)}\\}}$ and measure the rest. For each contract, $\\sigma_D$ is the realized volatility of all 5-minute bars of the day and $V_D$ the day's traded volume. The order is a fixed fraction $\\phi\\in\\{{{', '.join(f'{100*p:g}' for p in phis)}\\}}\\%$ of the volume expected in its 30-minute window. A child order $x_k$ in a step of length $\\Delta$ costs $x_k\\,c\\,\\sqrt{{(x_k/\\Delta)\\,\\bar v/v_k}}$, with $c=Y\\sigma_D\\sqrt{{Q/V_D}}$, where $v_k$ is the volume of that bar and $\\bar v$ the window average. A TWAP order in flat volume therefore pays exactly the square-root law, and trading into a thin bar costs more. Schedules use only first-half information: $\\hat c$ from the average $\\sigma_D$ and $V_D$, and the median volume of the window's time slot. Realized costs in the second half use that day's $\\sigma_D$, $V_D$ and bar volumes.
+
+At $\\phi={100*pm:g}\\%$ and $Y={Ym:g}$ the calibrated TWAP cost is between {min(c_mid):.1f} and {max(c_mid):.1f} basis points (Table~\\ref{{tab:impactcal}}), and between {min(lowY):.1f} and {max(lowY):.1f} at $Y={Ys[0]:g}$. The linear coefficient $\\eta=2.5\\times10^{{-7}}$ used in Section~\\ref{{sec:drl}} and in Table~\\ref{{tab:market_strat}} implies {lin:.2f} basis points for the same TWAP order, so it understates realistic costs by a factor of {min(c_mid)/lin:.0f} to {max(c_mid)/lin:.0f}. Realized TWAP impact exceeds the ex-ante estimate by {excess:.0f}\\% on average: costs are convex in the participation rate, so variation in bar volume within the window and in daily volatility and volume raises the average cost.
+
+We compare four schedules: TWAP; Almgren--Chriss with the linear-equivalent coefficient $\\eta_{{\\rm eq}}=\\hat c$, which prices a TWAP order exactly like the square-root law; the same rule re-solved each step with ex-ante volatility; and the static optimum under $|v|^{{3/2}}$ cost from Section~\\ref{{sec:nonlinear}}. Risk aversion is set per contract so that $\\kappa T\\in\\{{{', '.join(f'{k:g}' for k in kTs)}\\}}$ at $\\eta_{{\\rm eq}}$. Table~\\ref{{tab:impactcal_strat}} reports the change in the mean--variance objective relative to TWAP, pooled with equal weight over contracts. {rank_txt} The linearised Almgren--Chriss schedule gives up {min(gap):.1f} to {max(gap):.1f} percentage points of the objective relative to it at $\\phi={100*pm:g}\\%$.{why_txt} {robust_txt} The improvements over TWAP come mainly from lower variance. Calibration is not measurement: measuring the cost of these schedules requires fills, from proprietary execution records or order-by-order data.
+
+\\begin{{table}}[t]
+\\centering
+\\caption{{Square-root impact calibration from 5-minute bars, $Y={Ym:g}$. $\\sigma_D$: daily realized volatility (bps); $V_D$: average daily volume (thousand contracts); window: median share of daily volume in a 30-minute window. $\\hat c$: ex-ante TWAP impact cost (bps) at participation $\\phi$. Last column: realized TWAP impact at $\\phi={100*pm:g}\\%$ in the evaluation half.}}
+\\label{{tab:impactcal}}
+\\small
+\\begin{{tabular}}{{lrrr{'r' * len(phis)}r}}
+\\toprule
+ & $\\sigma_D$ & $V_D$ & Window (\\%) & {' & '.join(f'$\\hat c$, $\\phi={100*p:g}\\%$' for p in phis)} & Realized \\\\
+\\midrule
+{chr(10).join(rows_i)}
+\\midrule
+Paper's linear $\\eta$ & & & & \\multicolumn{{{len(phis)}}}{{c}}{{{lin:.2f} (any $\\phi$)}} & \\\\
+\\bottomrule
+\\end{{tabular}}
+\\end{{table}}
+
+\\begin{{table}}[t]
+\\centering
+\\caption{{Out-of-sample mean--variance objective relative to TWAP (\\%, negative is better) under calibrated square-root impact, $Y={Ym:g}$, pooled over {len(isyms)} contracts.}}
+\\label{{tab:impactcal_strat}}
+\\small
+\\begin{{tabular}}{{l{'r' * (len(phis) * len(kTs))}}}
+\\toprule
+ & {' & '.join(f'\\multicolumn{{{len(phis)}}}{{c}}{{$\\kappa T={k:g}$}}' for k in kTs)} \\\\
+ & {' & '.join(f'$\\phi={100*p:g}\\%$' for _ in kTs for p in phis)} \\\\
+\\midrule
+{chr(10).join(rows_s)}
+\\bottomrule
+\\end{{tabular}}
+\\end{{table}}
+
+\\begin{{figure}}[t]
+\\centering
+\\includegraphics[width=\\textwidth]{{fig_impact_calibration}}
+\\caption{{Left: calibrated TWAP impact cost by contract and participation rate, against the cost implied by the linear coefficient of Section~\\ref{{sec:drl}}. Right: out-of-sample objective relative to TWAP, pooled over contracts.}}
+\\label{{fig:impactcal}}
+\\end{{figure}}
+"""
+    macros += ("\\newcommand{\\marketimpact}{Calibrating impact to the square-root law with each contract's own volume and volatility gives TWAP costs of "
+               f"{min(c_mid):.0f}--{max(c_mid):.0f} basis points at {100*pm:g}\\% participation, an order of magnitude above the linear impact assumed in the simulations"
+               + (", and under this impact the schedule that is optimal for concave costs beats the linearised Almgren--Chriss rule out of sample." if pow_best and lin_worst else ".")
+               + "}\n")
+else:
+    macros += "\\newcommand{\\marketimpact}{}\n"
+section += imp_txt
+
+# ---------------------------------------------------------------- long history (Dukascopy), when available
+long_txt = ""
+lp = "results/long/backtest_summary_5m.json"
+if os.path.exists(lp):
+    L = json.load(open(lp))
+    LP = L["pooled"]
+    lsy = list(L["instruments"])
+    lfirst = min(v["first_day"] for v in L["instruments"].values())
+    llast = max(v["last_day"] for v in L["instruments"].values())
+    lku, lke, lkp = LP["kurtosis_unconditional"], LP["kurtosis_exante"], LP["kurtosis_expost"]
+    lcv = LP["cvar_ratio_vs_gaussian"]
+    lrows = [f"{s_} & {v['n_days']} & {v['n_windows']} & {ci(v['kurtosis_unconditional'])} & {ci(v['kurtosis_exante'])} & {ci(v['kurtosis_expost'])} \\\\"
+             for s_, v in L["instruments"].items()]
+    long_txt = f"""
+\\subsection{{A longer sample}}\\label{{sec:long}}
+To check that the tail results are not specific to a few weeks, we repeat the analysis on 5-minute bars built from Dukascopy 1-minute quotes for {len(lsy)} index and commodity CFDs tracking the same markets ({', '.join(lsy)}), from {lfirst} to {llast}, {LP['n_windows']} windows in total. These are quotes rather than exchange trades and carry no usable volume, so we use them only for the impact-free tail analysis. Pooled excess kurtosis is {ci(lku)} after scaling by long-run volatility, {ci(lke)} after scaling by ex-ante volatility and {ci(lkp)} after scaling by realized volatility; the CVaR ratio to a variance-matched Gaussian is {lcv['0.99']:.2f} at $\\alpha=0.99$ (Table~\\ref{{tab:long}}).
+
+\\begin{{table}}[t]
+\\centering
+\\caption{{Long sample (Dukascopy), 5-minute bars, 30-minute windows: excess kurtosis of the Almgren--Chriss price-risk term with 95\\% bootstrap intervals.}}
+\\label{{tab:long}}
+\\small
+\\begin{{tabular}}{{lrrccc}}
+\\toprule
+ & Days & Windows & Long-run & Ex-ante & Realized \\\\
+\\midrule
+{chr(10).join(lrows)}
+\\midrule
+Pooled & & {LP['n_windows']} & {ci(lku)} & {ci(lke)} & {ci(lkp)} \\\\
+\\bottomrule
+\\end{{tabular}}
+\\end{{table}}
+"""
+section += long_txt
+
 open(f"{out}/market_macros.tex", "w").write(macros)
 open(f"{out}/market_section.tex", "w").write(section)
 print(macros)
