@@ -179,7 +179,7 @@ with open(os.path.join(args.out, "backtest_summary.json"), "w") as f:
     json.dump(summary, f, indent=2)
 
 fig, ax = plt.subplots(1, 2, figsize=(11, 4))
-for x, lab, col in [(S, "raw", "#c0392b"), (S_scaled, "scaled by window realized vol", "#1f3b73")]:
+for x, lab, col in [(S, "raw", "#c0392b"), (S_exante, "scaled by trailing (ex-ante) vol", "#1f3b73")]:
     z = np.sort((np.asarray(x) - np.mean(x)) / np.std(x))
     q = stats.norm.ppf((np.arange(1, len(z) + 1) - 0.5) / len(z))
     ax[0].plot(q, z, ".", ms=3, color=col, label=f"{lab} (excess kurt {stats.kurtosis(x):.2f})")
