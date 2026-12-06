@@ -35,6 +35,7 @@ ap.add_argument("--gamma", type=float, default=1e-6)
 ap.add_argument("--n", type=int, default=50)
 ap.add_argument("--scenarios", nargs="+", default=["nash", "ac"], choices=["nash", "ac"])
 ap.add_argument("--tag", default="", help="suffix for output files (grid runs)")
+ap.add_argument("--action", default="clip", choices=["clip", "sigmoid"], help="action parametrisation of GameEnv")
 args = ap.parse_args()
 os.makedirs("results", exist_ok=True)
 os.makedirs("figures", exist_ok=True)
@@ -73,12 +74,12 @@ def rollout(env, model):
 out, trajs = {}, {}
 for scen, x_opp in [(s_, {"nash": x_nash, "ac": x_ac}[s_]) for s_ in args.scenarios]:
     others = (N - 1) * x_opp
-    env = GameEnv(others, p.Q, p.eta, g, p.lam, p.sigma)
+    env = GameEnv(others, p.Q, p.eta, g, p.lam, p.sigma, action=args.action)
     x_br = constrained_br(env)
     bench = {"best_response": schedule_objective(env, x_br), "nash": schedule_objective(env, x_nash),
              "ac": schedule_objective(env, x_ac), "twap": schedule_objective(env, x_twap)}
     env.scale = bench["ac"] / n
-    ev = GameEnv(others, p.Q, p.eta, g, p.lam, p.sigma, scale=env.scale)   # separate env for evaluation
+    ev = GameEnv(others, p.Q, p.eta, g, p.lam, p.sigma, scale=env.scale, action=args.action)   # separate env for evaluation
     I_br = p.Q - np.concatenate([[0.0], np.cumsum(x_br)])
     res = {"benchmarks": bench, "ppo": {}}
     trajs[scen] = {"br": I_br, "ac": ac_inventory(t, p.Q, p.kappa), "ppo": []}

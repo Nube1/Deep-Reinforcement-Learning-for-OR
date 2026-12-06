@@ -95,3 +95,9 @@ B7:
   outputs: [results/heston_dp.json]
   needs: [B2]
   where: local
+B5b:
+  paper: B
+  title: B5 failure cells rerun with a logistic (sigmoid) action parametrisation instead of a clipped Gaussian
+  run: for s in 0 1 2; do python scripts/train_ppo_game.py --scenarios nash --N 10 --gamma 2e-6 --seeds $s --action sigmoid --tag _N10_g2e-6_sigmoid_s$s; python scripts/train_ppo_game.py --scenarios nash --N 2 --gamma 5e-7 --seeds $s --action sigmoid --tag _N2_g5e-7_sigmoid_s$s; done
+  outputs: [results/ppo_game_N*_g*_sigmoid_s*.json]
+  where: local (about an hour)

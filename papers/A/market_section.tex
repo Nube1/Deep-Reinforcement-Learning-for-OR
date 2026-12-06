@@ -104,3 +104,26 @@ Optimum under $|v|^{3/2}$ & -10.6 & -9.7 & -9.3 & -57.9 & -53.4 & -47.8 \\
 \caption{Left: calibrated TWAP impact cost by contract and participation rate, against the cost implied by the linear coefficient of Section~\ref{sec:control}. Right: out-of-sample objective relative to TWAP, pooled over contracts.}
 \label{fig:impactcal}
 \end{figure}
+
+\subsection{A longer sample}\label{sec:long}
+To check that the results are not specific to a few weeks, we repeat the analysis on 5-minute bars built from Dukascopy 1-minute quotes for 5 index and commodity CFDs tracking the same markets (CL, ES, GC, NQ, YM), from 2019-01-02 to 2025-12-31: 104,541 windows in total. These are quotes rather than exchange trades and carry no usable volume, so we use them only for the impact-free tail analysis. The tails are much fatter than in the short sample. Pooled excess kurtosis is 23.64 $[15.64,35.67]$ after scaling by long-run volatility, 12.20 $[9.83,14.85]$ after scaling by ex-ante volatility and -0.71 $[-0.72,-0.70]$ after scaling by realized volatility, and the ratio of the 99\% CVaR to that of a variance-matched Gaussian is 1.61 (Table~\ref{tab:long}). Over seven years, persistent differences in the volatility level do matter: scaling by ex-ante volatility lowers the excess kurtosis from 23.6 to 12.2, which is the mechanism of Proposition~\ref{prop:kurtosis} at work across volatility regimes. What remains is again removed by scaling with realized volatility (-0.71 $[-0.72,-0.70]$), so it comes from bursts within the window. The 1\% most extreme windows account for 83\% of the fourth moment, their realized variance is a median 8.4 times its ex-ante estimate, and without them the ex-ante-scaled excess kurtosis falls to 1.4; 14 of the 20 most extreme windows coincide with an extreme window in another market. The largest values come from March--May 2020, when crude oil prices collapsed and US crude futures briefly traded below zero; on 1-minute bars, excluding those three months lowers the pooled long-run-scaled excess kurtosis from 20.0 to 14.4 but leaves the ex-ante-scaled value at 12.2, and excluding crude oil altogether gives 13.5 and 11.3. The ex-ante-scaled excess kurtosis is between 5.9 and 17.9 in every calendar year from 2019 to 2025. The short-sample conclusion therefore holds over seven years: the tails of execution risk come mainly from volatility bursts inside the order, and a Gaussian risk model understates them.
+
+\begin{table}[t]
+\centering
+\caption{Long sample (Dukascopy, 2019--2025), 5-minute bars, 30-minute windows: excess kurtosis of the Almgren--Chriss price-risk term with 95\% bootstrap intervals.}
+\label{tab:long}
+\small
+\begin{tabular}{lrrccc}
+\toprule
+ & Days & Windows & Long-run & Ex-ante & Realized \\
+\midrule
+CL & 1737 & 20844 & 283.72 $[59.41,512.59]$ & 10.73 $[5.42,17.94]$ & -0.77 $[-0.79,-0.74]$ \\
+ES & 1742 & 20904 & 16.37 $[11.22,22.90]$ & 11.55 $[6.96,16.50]$ & -0.76 $[-0.79,-0.74]$ \\
+GC & 1750 & 21000 & 11.94 $[9.61,14.49]$ & 19.14 $[13.24,24.98]$ & -0.77 $[-0.79,-0.74]$ \\
+NQ & 1743 & 20916 & 10.59 $[6.81,16.40]$ & 9.72 $[5.69,15.57]$ & -0.74 $[-0.77,-0.72]$ \\
+YM & 1742 & 20904 & 16.79 $[11.34,23.47]$ & 8.50 $[5.29,12.30]$ & -0.77 $[-0.80,-0.75]$ \\
+\midrule
+Pooled & & 104,541 & 23.64 $[15.64,35.67]$ & 12.20 $[9.83,14.85]$ & -0.71 $[-0.72,-0.70]$ \\
+\bottomrule
+\end{tabular}
+\end{table}

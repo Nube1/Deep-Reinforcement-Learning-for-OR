@@ -261,13 +261,37 @@ if os.path.exists(lp):
     lcv = LP["cvar_ratio_vs_gaussian"]
     lrows = [f"{s_} & {v['n_days']} & {v['n_windows']} & {ci(v['kurtosis_unconditional'])} & {ci(v['kurtosis_exante'])} & {ci(v['kurtosis_expost'])} \\\\"
              for s_, v in L["instruments"].items()]
+    ltd = LP["tail_diagnostics"]
+    rob_txt_l, yr_txt = "", ""
+    wf = "results/long/backtest_windows_1m.csv"
+    if os.path.exists(wf):
+        import pandas as pd
+        from scipy import stats as _st
+        dw = pd.read_csv(wf)
+        crisis = dw.day.str[:7].isin(["2020-03", "2020-04", "2020-05"])
+        k_ex = (_st.kurtosis(dw[~crisis].S_uncond), _st.kurtosis(dw[~crisis].S_exante))
+        k_nocl = (_st.kurtosis(dw[dw.sym != "CL"].S_uncond), _st.kurtosis(dw[dw.sym != "CL"].S_exante))
+        yrs = dw.groupby(dw.day.str[:4]).apply(lambda g: _st.kurtosis(g.S_exante))
+        rob_txt_l = (f" The largest values come from March--May 2020, when crude oil prices collapsed and US crude futures briefly traded below zero; "
+                     f"on 1-minute bars, excluding those three months lowers the pooled long-run-scaled excess kurtosis from {_st.kurtosis(dw.S_uncond):.1f} to {k_ex[0]:.1f} "
+                     f"but leaves the ex-ante-scaled value at {k_ex[1]:.1f}, and excluding crude oil altogether gives {k_nocl[0]:.1f} and {k_nocl[1]:.1f}.")
+        yr_txt = (f" The ex-ante-scaled excess kurtosis is between {yrs.min():.1f} and {yrs.max():.1f} in every calendar year from {yrs.index.min()} to {yrs.index.max()}.")
+    halves = lke[0] < 0.75 * lku[0]
+    interp = ((f"Over seven years, persistent differences in the volatility level do matter: scaling by ex-ante volatility lowers the excess kurtosis from {lku[0]:.1f} to {lke[0]:.1f}, "
+               "which is the mechanism of Proposition~\\ref{prop:kurtosis} at work across volatility regimes. ") if halves else "") + (
+              f"What remains is again removed by scaling with realized volatility ({ci(lkp)}), so it comes from bursts within the window. "
+              f"The 1\\% most extreme windows account for {100*ltd['share_fourth_moment_top1pct']:.0f}\\% of the fourth moment, their realized variance is a median {ltd['median_rv_over_exante_top1pct']:.1f} times its ex-ante estimate, "
+              f"and without them the ex-ante-scaled excess kurtosis falls to {ltd['kurtosis_exante_without_top1pct']:.1f}; "
+              f"{ltd['top20_windows_sharing_day_and_time_with_another_contract']} of the 20 most extreme windows coincide with an extreme window in another market.")
+    macros += (f"\\newcommand{{\\marketlong}}{{On {LP['n_windows']:,} windows from {lfirst[:4]} to {llast[:4]} the tails are fatter still: "
+               f"excess kurtosis is {lku[0]:.0f} after scaling by long-run volatility and {lke[0]:.0f} after scaling by ex-ante volatility, so volatility regimes explain part of it and within-window bursts the rest, in every year of the sample.}}\n")
     long_txt = f"""
 \\subsection{{A longer sample}}\\label{{sec:long}}
-To check that the tail results are not specific to a few weeks, we repeat the analysis on 5-minute bars built from Dukascopy 1-minute quotes for {len(lsy)} index and commodity CFDs tracking the same markets ({', '.join(lsy)}), from {lfirst} to {llast}, {LP['n_windows']} windows in total. These are quotes rather than exchange trades and carry no usable volume, so we use them only for the impact-free tail analysis. Pooled excess kurtosis is {ci(lku)} after scaling by long-run volatility, {ci(lke)} after scaling by ex-ante volatility and {ci(lkp)} after scaling by realized volatility; the CVaR ratio to a variance-matched Gaussian is {lcv['0.99']:.2f} at $\\alpha=0.99$ (Table~\\ref{{tab:long}}).
+To check that the results are not specific to a few weeks, we repeat the analysis on 5-minute bars built from Dukascopy 1-minute quotes for {len(lsy)} index and commodity CFDs tracking the same markets ({', '.join(lsy)}), from {lfirst} to {llast}: {LP['n_windows']:,} windows in total. These are quotes rather than exchange trades and carry no usable volume, so we use them only for the impact-free tail analysis. The tails are much fatter than in the short sample. Pooled excess kurtosis is {ci(lku)} after scaling by long-run volatility, {ci(lke)} after scaling by ex-ante volatility and {ci(lkp)} after scaling by realized volatility, and the ratio of the 99\\% CVaR to that of a variance-matched Gaussian is {lcv['0.99']:.2f} (Table~\\ref{{tab:long}}). {interp}{rob_txt_l}{yr_txt} The short-sample conclusion therefore holds over seven years: the tails of execution risk come mainly from volatility bursts inside the order, and a Gaussian risk model understates them.
 
 \\begin{{table}}[t]
 \\centering
-\\caption{{Long sample (Dukascopy), 5-minute bars, 30-minute windows: excess kurtosis of the Almgren--Chriss price-risk term with 95\\% bootstrap intervals.}}
+\\caption{{Long sample (Dukascopy, {lfirst[:4]}--{llast[:4]}), 5-minute bars, 30-minute windows: excess kurtosis of the Almgren--Chriss price-risk term with 95\\% bootstrap intervals.}}
 \\label{{tab:long}}
 \\small
 \\begin{{tabular}}{{lrrccc}}
@@ -276,11 +300,13 @@ To check that the tail results are not specific to a few weeks, we repeat the an
 \\midrule
 {chr(10).join(lrows)}
 \\midrule
-Pooled & & {LP['n_windows']} & {ci(lku)} & {ci(lke)} & {ci(lkp)} \\\\
+Pooled & & {LP['n_windows']:,} & {ci(lku)} & {ci(lke)} & {ci(lkp)} \\\\
 \\bottomrule
 \\end{{tabular}}
 \\end{{table}}
 """
+else:
+    macros += "\\newcommand{\\marketlong}{}\n"
 section += long_txt
 
 # Paper A (tail-risk paper) has no learning section: point the simulation references at Section 2.

@@ -20,7 +20,10 @@ from gymnasium import spaces
 class GameEnv(gym.Env):
     metadata = {"render_modes": []}
 
-    def __init__(self, others, Q=100.0, eta=2.5e-7, gamma=1e-6, lam=0.05, sigma=0.02, scale=None):
+    def __init__(self, others, Q=100.0, eta=2.5e-7, gamma=1e-6, lam=0.05, sigma=0.02, scale=None, action="clip"):
+        """action: "clip" (fraction a in [0,1], Gaussian samples clipped) or "sigmoid"
+        (unbounded u, fraction = 1/(1+exp(-u)); avoids collapse onto the boundary
+        when the optimal fraction is close to 0 or 1)."""
         super().__init__()
         self.others = np.asarray(others, dtype=float)
         self.n = len(self.others)
@@ -28,7 +31,9 @@ class GameEnv(gym.Env):
         self.Q, self.eta, self.gamma, self.lam, self.sigma = Q, eta, gamma, lam, sigma
         self.Ycum = np.concatenate([[0.0], np.cumsum(self.others)[:-1]])
         self.scale = scale or 1.0
-        self.action_space = spaces.Box(0.0, 1.0, shape=(1,), dtype=np.float32)
+        self.action = action
+        self.action_space = (spaces.Box(0.0, 1.0, shape=(1,), dtype=np.float32) if action == "clip"
+                             else spaces.Box(-8.0, 8.0, shape=(1,), dtype=np.float32))
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(2,), dtype=np.float32)
 
     def _obs(self):
@@ -41,7 +46,8 @@ class GameEnv(gym.Env):
         return self._obs(), {}
 
     def step(self, action):
-        a = float(np.clip(np.asarray(action).ravel()[0], 0.0, 1.0))
+        u = float(np.asarray(action).ravel()[0])
+        a = float(np.clip(u, 0.0, 1.0)) if self.action == "clip" else float(1.0 / (1.0 + np.exp(-np.clip(u, -8, 8))))
         if self.k == self.n - 1:
             a = 1.0
         x = a * self.I
@@ -60,5 +66,7 @@ def schedule_objective(env, x):
     env.reset()
     for k in range(env.n):
         a = 1.0 if env.I <= 0 else min(max(x[k] / env.I, 0.0), 1.0)
+        if env.action == "sigmoid":
+            a = float(np.log(max(a, 1e-12) / max(1 - a, 1e-12)))
         env.step([a])
     return env.cost
