@@ -1,0 +1,84 @@
+# Experiment registry.  Every result in either paper comes from one of these.
+#   id      : stable identifier, quoted in the papers and in results/*.json ("experiment_id")
+#   paper   : A = "Fat tails in the cost of optimal execution"
+#             B = "Execution games with permanent price impact"
+#   where   : local (minutes on a laptop) or ci (GitHub Actions workflow "Experiments")
+# Run one:   python scripts/run_experiment.py A4        Run a paper:  make paperA / make paperB
+
+A1:
+  paper: A
+  title: Shortfall distribution under Heston and rough volatility; CVaR; power-law impact
+  run: python scripts/make_figures.py
+  outputs: [results/analytic_summary.json, figures/fig_is_distributions.pdf, figures/fig_cvar_ratio.pdf, figures/fig_rough_vol.pdf, figures/fig_power_impact.pdf, figures/fig_ac_solution.pdf]
+  where: local
+A2:
+  paper: A
+  title: Tails of execution risk in intraday futures (30-min windows, 5m and 1m bars)
+  run: python scripts/backtest_bars.py --interval 5m && python scripts/backtest_bars.py --interval 1m
+  outputs: [results/backtest_summary_5m.json, results/backtest_summary_1m.json, results/backtest_windows_5m.csv, results/backtest_windows_1m.csv, figures/fig_backtest_5m.pdf]
+  needs: data/ (workflow "Fetch intraday futures bars")
+  where: local
+A3:
+  paper: A
+  title: Impact calibrated to the square-root law; TWAP, VWAP, linearised AC, adaptive AC, |v|^{3/2} optimum
+  run: python scripts/impact_calibration.py
+  outputs: [results/impact_calibration.json, results/impact_calibration.csv, figures/fig_impact_calibration.pdf]
+  where: local
+A4:
+  paper: A
+  title: Tails by execution horizon (15/30/60 min) against Heston and rough-volatility predictions
+  run: python scripts/backtest_bars.py --interval 5m --window-min 15 && python scripts/backtest_bars.py --interval 5m --window-min 60 && python scripts/paperA_robustness.py
+  outputs: [results/paperA_robustness.json, figures/fig_paperA_robustness.pdf]
+  needs: [A2]
+  where: local
+A5:
+  paper: A
+  title: Tails by time of day (scheduled announcements)
+  run: python scripts/paperA_robustness.py
+  outputs: [results/paperA_robustness.json]
+  needs: [A2]
+  where: local
+A6:
+  paper: A
+  title: Do jumps explain the tails? Bipower variation and the Huang-Tauchen test on 1m bars
+  run: python scripts/paperA_robustness.py
+  outputs: [results/paperA_robustness.json]
+  needs: [A2]
+  where: local
+A7:
+  paper: A
+  title: Long sample, 2019-2025 Dukascopy quotes, five markets
+  run: workflow "Long-history backtest (Dukascopy)"
+  outputs: [results/long/backtest_summary_5m.json, results/long/backtest_summary_1m.json]
+  where: ci
+
+B1:
+  paper: B
+  title: Permanent-impact game - Nash equilibrium, heterogeneous risk aversion, mean-field limit, discrete verification
+  run: python scripts/make_figures.py
+  outputs: [results/analytic_summary.json, figures/fig_nash.pdf, figures/fig_hetero_nash.pdf, figures/fig_mfg.pdf]
+  where: local
+B2:
+  paper: B
+  title: Single-agent PPO under Heston volatility against TWAP, AC and adaptive AC
+  run: for s in 0 1 2; do python scripts/train_ppo.py --steps 1000000 --seed $s; done && python scripts/make_ppo_figures.py
+  outputs: [results/ppo_table.json, figures/fig_ppo_learning.pdf, figures/fig_ppo_trajectories.pdf, figures/fig_ppo_policy.pdf]
+  where: ci
+B3:
+  paper: B
+  title: PPO as a best-responder in the game (opponents play Nash / Almgren-Chriss)
+  run: python scripts/train_ppo_game.py
+  outputs: [results/ppo_game.json, figures/fig_ppo_game.pdf]
+  where: local
+B4:
+  paper: B
+  title: Learning dynamics - PPO fictitious play from Almgren-Chriss towards the equilibrium; exploitability by round
+  run: python scripts/ppo_multiagent.py --seed 0
+  outputs: [results/ppo_multiagent_N5_seed0.json, figures/fig_ppo_multiagent_N5_seed0.pdf]
+  where: local (seed 0); ci (seeds 0-2, N in {2,5,10})
+B5:
+  paper: B
+  title: Robustness of the best-response gap over N in {2,5,10} and gamma in {5e-7,1e-6,2e-6}
+  run: python scripts/train_ppo_game.py --scenarios nash --N <N> --gamma <g> --tag _N<N>_g<g>
+  outputs: [results/ppo_game_N*_g*.json]
+  where: ci

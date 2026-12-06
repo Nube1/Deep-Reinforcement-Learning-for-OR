@@ -1,0 +1,121 @@
+name: Experiments
+
+# Long-running experiments from experiments.yaml, run on GitHub's runners.
+# Each matrix job uploads its results; the last job commits results/ and figures/ only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_b2:
+        description: "B2: single-agent PPO, 3 seeds x 1e6 steps (slow)"
+        type: boolean
+        default: false
+      run_b4:
+        description: "B4: PPO learning dynamics, N in {2,5,10} x 3 seeds"
+        type: boolean
+        default: true
+      run_b5:
+        description: "B5: best-response robustness grid, N x gamma"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: experiments
+  cancel-in-progress: false
+
+jobs:
+  b4:
+    if: ${{ github.event.inputs.run_b4 == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        N: [2, 5, 10]
+        seed: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: python scripts/ppo_multiagent.py --N ${{ matrix.N }} --seed ${{ matrix.seed }} --rounds 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b4-N${{ matrix.N }}-s${{ matrix.seed }}
+          path: |
+            results/ppo_multiagent_*.json
+            figures/fig_ppo_multiagent_*
+
+  b5:
+    if: ${{ github.event.inputs.run_b5 == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        N: [2, 5, 10]
+        gamma: ["5e-7", "1e-6", "2e-6"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: python scripts/train_ppo_game.py --scenarios nash --N ${{ matrix.N }} --gamma ${{ matrix.gamma }} --seeds 0 1 2 --tag _N${{ matrix.N }}_g${{ matrix.gamma }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b5-N${{ matrix.N }}-g${{ matrix.gamma }}
+          path: results/ppo_game_N*.json
+
+  b2:
+    if: ${{ github.event.inputs.run_b2 == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: python scripts/train_ppo.py --steps 1000000 --seed ${{ matrix.seed }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b2-s${{ matrix.seed }}
+          path: results/ppo_*seed${{ matrix.seed }}*
+
+  collect:
+    needs: [b4, b5, b2]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/download-artifact@v4
+        with:
+          path: _art
+          merge-multiple: true
+      - name: Place results
+        run: |
+          mkdir -p results figures
+          find _art -name '*.json' -exec cp {} results/ \; || true
+          find _art -name 'fig_*' -exec cp {} figures/ \; || true
+          find _art -name 'ppo_*seed*' ! -name '*.json' -exec cp {} results/ \; || true
+          ls results figures
+      - name: Rebuild PPO figures if B2 ran
+        if: ${{ github.event.inputs.run_b2 == 'true' }}
+        run: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu && python scripts/make_ppo_figures.py
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
+          git add results figures
+          if git diff --cached --quiet; then echo "no change"; else
+            git commit -m "results: experiments workflow $(date -u +%F)"
+            git pull --rebase && git push
+          fi

@@ -53,12 +53,15 @@ ap.add_argument("--eta", type=float, nargs="+", default=[2.5e-8, 2.5e-7, 2.5e-6]
 ap.add_argument("--lam", type=float, default=0.05)
 ap.add_argument("--Q", type=float, default=100.0)
 ap.add_argument("--trail-min", type=int, default=360)
+ap.add_argument("--window-min", type=int, default=30, help="execution window length (minutes); outputs get suffix _w<len> unless 30")
 ap.add_argument("--out", default="results")
 ap.add_argument("--fig", default="figures")
 args = ap.parse_args()
 
 MIN = int(args.interval[:-1])
-N_STEP = 30 // MIN
+WIN = args.window_min
+N_STEP = WIN // MIN
+SUFFIX = "" if WIN == 30 else f"_w{WIN}"
 dt = 1.0 / N_STEP
 TRAIL = args.trail_min // MIN
 rng = np.random.default_rng(0)
@@ -90,7 +93,7 @@ def windows_for(close):
         if c.isna().mean() > 0.05:
             continue
         c = c.ffill().bfill()
-        for start in pd.date_range(f"{day} 10:00", f"{day} 15:30", freq="30min", tz="America/New_York"):
+        for start in pd.date_range(f"{day} 10:00", pd.Timestamp(f"{day} 16:00") - pd.Timedelta(minutes=WIN), freq=f"{WIN}min", tz="America/New_York"):
             i0 = grid.get_loc(start)
             if i0 + N_STEP > len(grid):
                 continue
@@ -103,7 +106,7 @@ def windows_for(close):
                 hi = np.searchsorted(lr_t, t_k)
                 r = lr_v[lo:hi]
                 r = r[np.isfinite(r)]
-                trail.append(np.sum(r ** 2) * 30.0 / args.trail_min if len(r) >= TRAIL // 2 else np.nan)
+                trail.append(np.sum(r ** 2) * WIN / args.trail_min if len(r) >= TRAIL // 2 else np.nan)
             out.append(dict(day=str(day), start=start.strftime("%H:%M"), P=P, trail=np.array(trail), rv=float(np.sum(np.diff(np.log(P)) ** 2))))
     return out
 
@@ -141,6 +144,7 @@ eta_mid = args.eta[len(args.eta) // 2]
 summary = {"interval": args.interval, "steps_per_window": N_STEP, "trail_min": args.trail_min,
            "exante_noise_floor": 6.0 / max(TRAIL - 4, 1),
            "lam": args.lam, "Q": args.Q, "eta": args.eta, "instruments": {}}
+rows = []
 pool = {"S_uncond": [], "S_exante": [], "S_expost": [], "burst": [], "key": [], "diff": {str(e): {"TWAP": [], "AC-adaptive": []} for e in args.eta}}
 for d in dirs:
     sym = os.path.basename(d).split("_")[0]
@@ -183,6 +187,14 @@ for d in dirs:
         Sp.append(s / np.sqrt(max(w["rv"], 1e-16)))
         pool["burst"].append(w["rv"] / w["trail"][0])
         pool["key"].append((sym, w["day"], w["start"]))
+        r = np.diff(np.log(w["P"]))
+        m = len(r)
+        bv = (np.pi / 2) * np.sum(np.abs(r[1:]) * np.abs(r[:-1])) * m / max(m - 1, 1)
+        mu43 = 0.8308609  # E|Z|^{4/3} = 2^{2/3} Gamma(7/6) / Gamma(1/2)
+        tq = m * mu43 ** -3 * m / max(m - 2, 1) * np.sum((np.abs(r[2:]) * np.abs(r[1:-1]) * np.abs(r[:-2])) ** (4 / 3))
+        rows.append(dict(sym=sym, day=str(w["day"]), start=w["start"], S=s, S_uncond=s / np.sqrt(s2bar),
+                         S_exante=s / np.sqrt(w["trail"][0]), S_expost=s / np.sqrt(max(w["rv"], 1e-16)),
+                         rv=w["rv"], exante=w["trail"][0], s2bar=s2bar, bv=bv, tq=tq, m=m))
     info["kurtosis_unconditional"] = kurt_ci(Su)
     info["kurtosis_exante"] = kurt_ci(Se)
     info["kurtosis_expost"] = kurt_ci(Sp)
@@ -229,7 +241,9 @@ for e, dd in pool["diff"].items():
 
 os.makedirs(args.out, exist_ok=True)
 os.makedirs(args.fig, exist_ok=True)
-with open(os.path.join(args.out, f"backtest_summary_{args.interval}.json"), "w") as f:
+pd.DataFrame(rows).to_csv(os.path.join(args.out, f"backtest_windows_{args.interval}{SUFFIX}.csv"), index=False)
+summary["window_min"] = WIN
+with open(os.path.join(args.out, f"backtest_summary_{args.interval}{SUFFIX}.json"), "w") as f:
     json.dump(summary, f, indent=2)
 
 syms = list(summary["instruments"])
@@ -252,6 +266,6 @@ ax[1].set_xticklabels(syms)
 ax[1].set(ylabel="Excess kurtosis (95% bootstrap)", title="By instrument")
 ax[1].legend(fontsize=8)
 fig.tight_layout()
-fig.savefig(os.path.join(args.fig, f"fig_backtest_{args.interval}.png"), dpi=200, bbox_inches="tight")
-fig.savefig(os.path.join(args.fig, f"fig_backtest_{args.interval}.pdf"), bbox_inches="tight")
+fig.savefig(os.path.join(args.fig, f"fig_backtest_{args.interval}{SUFFIX}.png"), dpi=200, bbox_inches="tight")
+fig.savefig(os.path.join(args.fig, f"fig_backtest_{args.interval}{SUFFIX}.pdf"), bbox_inches="tight")
 print(json.dumps(summary["pooled"], indent=2))

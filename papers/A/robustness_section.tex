@@ -1,0 +1,36 @@
+
+\subsection{Where do the tails come from?}\label{sec:tailsource}
+Three further experiments locate the source of the tails. Each uses the windows of Section~\ref{sec:market} and the price-risk term $S$ defined there.
+
+\paragraph{Horizon (experiment A4)} Proposition~\ref{prop:kurtosis} predicts how kurtosis depends on the window length $h$. With the initial variance known, Heston volatility gives excess kurtosis of order $h$, essentially zero at these horizons. With the initial variance drawn from its stationary law, it gives about 0.96, almost independent of $h$. Table~\ref{tab:horizon} reports the empirical values for 15-, 30- and 60-minute windows. After scaling by long-run volatility, the excess kurtosis is between 5.0 and 6.1 at every horizon, several times the Heston value. Volatility known before the window is about as fat-tailed. Compound-Poisson jumps with a constant intensity would give excess kurtosis decreasing like $1/h$ (see below), which the data do not show either. Rough volatility produces a much flatter profile. Under the RFSV model with $V_0$ fixed (Proposition~\ref{prop:rough}), $H=0.05$ and $\nu$ fitted to the 30-minute ex-ante value predict 4.9 at 15 minutes and 6.1 at 60 minutes, against observed ex-ante values of 4.8 and 3.7. The 15-minute value is matched; the 60-minute one is overstated, although its interval is wide. The fitted $\nu=2.4$ (time in years) is large, so we read this as qualitative support for rough, bursty volatility rather than as an estimate.
+
+\begin{table}[t]
+\centering
+\caption{Experiment A4: excess kurtosis of the Almgren--Chriss price-risk term by window length (5-minute bars, pooled over contracts, 95\% bootstrap intervals), against Heston (Proposition~\ref{prop:kurtosis}, stationary and fixed $V_0$) and RFSV with $H=0.05$ fitted at 30 minutes.}
+\label{tab:horizon}
+\small
+\begin{tabular}{rrcccccc}
+\toprule
+$h$ (min) & Windows & Long-run & Ex-ante & Realized & Heston (S) & Heston (F) & RFSV \\
+\midrule
+15 & 7056 & 5.12 $[4.32,5.89]$ & 4.82 $[3.75,6.00]$ & -1.22 $[-1.24,-1.19]$ & 0.96 & 0.0001 & 4.86 \\
+30 & 3528 & 4.97 $[3.89,6.04]$ & 5.44 $[3.84,7.21]$ & -0.77 $[-0.83,-0.71]$ & 0.96 & 0.0002 & 5.44 \\
+60 & 1764 & 6.15 $[4.50,7.72]$ & 3.71 $[2.83,4.56]$ & -0.53 $[-0.64,-0.42]$ & 0.96 & 0.0005 & 6.12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Time of day (experiment A5)} Excess kurtosis after ex-ante scaling varies strongly across the twelve 30-minute slots, from -0.5 at 13:30 to 7.7 at 14:30 (Figure~\ref{fig:robust}); the lower end of the bootstrap interval is above zero in 9 of 12 slots. The extreme 14:30 windows cluster on a few days and appear in several contracts at once; one of them coincides with the press conference after the Federal Open Market Committee meeting of 27--28 October 2026, which begins at 14:30. Scheduled releases at 10:00 do not produce fat tails in this sample: the 10:00 slot has excess kurtosis 0.31 $[-0.15,0.81]$. Announcements move the level of prices, which is absorbed in the arrival price, more than they create bursts inside the next half hour.
+
+\paragraph{Jumps (experiment A6)} For a deterministic schedule and a price with Brownian part and compound-Poisson jumps of intensity $\nu$ per window and i.i.d.\ centred sizes $J$, the cumulants of $\int I\,dP$ are $\kappa_2=(\sigma^2+\nu\E J^2)\int I^2$ and $\kappa_4=\nu\E J^4\int I^4$, so the excess kurtosis is
+\begin{equation}\label{eq:jumpkurt}
+\frac{\kappa_4}{\kappa_2^2}=\frac{3w^2}{\nu}\,R,\qquad w=\frac{\nu\E J^2}{\sigma^2+\nu\E J^2},\quad R=\frac{T\int_0^TI_t^4dt}{(\int_0^TI_t^2dt)^2},
+\end{equation}
+for Gaussian jump sizes, where $w$ is the jump share of variance; with intensity proportional to $h$ it decreases like $1/h$. On 1-minute bars (30 returns per window) we split realized variance with bipower variation \citep{BNS2004} and test each window for a jump with the ratio statistic of \citet{HuangTauchen2005} at the 1\% level. The test flags 4.8\% of the 1296 windows, and jumps account for 2.9\% of total variance. Jumps of this size and frequency would produce excess kurtosis of only about 0.1, and removing the windows with a detected jump leaves the excess kurtosis at 5.31 $[3.20,7.43]$. Jumps detectable at this frequency therefore explain little of the tails; the bursts are continuous, large moves in volatility within the window. The power of jump tests with 30 returns is limited, and very short-lived jumps can look like bursts at 1-minute resolution; tick data would sharpen this conclusion.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_paperA_robustness}
+\caption{Left: excess kurtosis by window length (experiment A4) with Heston and RFSV predictions. Middle: by time of day, 30-minute windows, ex-ante scaling (A5). Right: distribution of the jump-test statistic on 1-minute bars (A6).}
+\label{fig:robust}
+\end{figure}

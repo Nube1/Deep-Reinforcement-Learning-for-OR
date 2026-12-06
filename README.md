@@ -4,7 +4,20 @@ Code for *Optimal Trade Execution with Stochastic Volatility and Strategic Inter
 
 Every figure and number in the paper is produced by the scripts below. Nothing is typed in by hand, and no market data are used.
 
-## Two papers
+## Two papers, one library
+
+Every result has an **experiment identifier** (A1–A7 for Paper A, B1–B5 for Paper B) registered in [`experiments.yaml`](experiments.yaml). Each entry gives the paper, the command, its outputs and whether it runs locally or in CI.
+
+```bash
+python scripts/run_experiment.py          # list all experiments
+python scripts/run_experiment.py A4       # run one
+make paperA && make pdfA                  # reproduce and build Paper A (papers/A)
+make paperB && make pdfB                  # reproduce and build Paper B (papers/B)
+```
+
+Long experiments (B2, B4 for all N and seeds, B5) run in the **Experiments** workflow (Actions → Experiments → Run workflow), which commits only results and figures. Released versions are tagged `paperA-v*` and `paperB-v*`.
+
+### Paper map
 
 The code supports two companion papers:
 

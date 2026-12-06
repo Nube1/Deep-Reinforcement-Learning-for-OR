@@ -33,6 +33,8 @@ ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
 ap.add_argument("--N", type=int, default=5)
 ap.add_argument("--gamma", type=float, default=1e-6)
 ap.add_argument("--n", type=int, default=50)
+ap.add_argument("--scenarios", nargs="+", default=["nash", "ac"], choices=["nash", "ac"])
+ap.add_argument("--tag", default="", help="suffix for output files (grid runs)")
 args = ap.parse_args()
 os.makedirs("results", exist_ok=True)
 os.makedirs("figures", exist_ok=True)
@@ -69,7 +71,7 @@ def rollout(env, model):
 
 
 out, trajs = {}, {}
-for scen, x_opp in [("nash", x_nash), ("ac", x_ac)]:
+for scen, x_opp in [(s_, {"nash": x_nash, "ac": x_ac}[s_]) for s_ in args.scenarios]:
     others = (N - 1) * x_opp
     env = GameEnv(others, p.Q, p.eta, g, p.lam, p.sigma)
     x_br = constrained_br(env)
@@ -102,7 +104,11 @@ for scen, x_opp in [("nash", x_nash), ("ac", x_ac)]:
                           br_minus_nash_sup=float(np.abs(I_br - perm_discrete_nash(n, p.Q, p.eta, g, p.lam, p.sigma, N)[1]).max()))
     out[scen] = res
 out["config"] = dict(N=N, gamma=g, n=n, steps=args.steps, seeds=args.seeds)
-json.dump(out, open("results/ppo_game.json", "w"), indent=2)
+out["experiment_id"] = "B3" if not args.tag else "B5"
+json.dump(out, open(f"results/ppo_game{args.tag}.json", "w"), indent=2)
+if set(args.scenarios) != {"nash", "ac"}:
+    print(json.dumps({k: v["summary"] for k, v in out.items() if k in ("nash", "ac")}, indent=2))
+    sys.exit(0)
 
 fig, ax = plt.subplots(1, 2, figsize=(12, 4.2))
 for a_, scen, title in [(ax[0], "nash", "Opponents play Nash"), (ax[1], "ac", "Opponents play Almgren-Chriss")]:
@@ -112,6 +118,6 @@ for a_, scen, title in [(ax[0], "nash", "Opponents play Nash"), (ax[1], "ac", "O
         a_.plot(t, I, color="#c0392b", lw=1, ls="--", label="PPO (3 seeds)" if i == 0 else None)
     a_.set(xlabel="$t/T$", ylabel="Inventory", title=f"{title}, N={N}")
     a_.legend(fontsize=8)
-fig.savefig("figures/fig_ppo_game.png", dpi=200, bbox_inches="tight")
-fig.savefig("figures/fig_ppo_game.pdf", bbox_inches="tight")
-print(json.dumps({k: v["summary"] for k, v in out.items() if k != "config"}, indent=2))
+fig.savefig(f"figures/fig_ppo_game{args.tag}.png", dpi=200, bbox_inches="tight")
+fig.savefig(f"figures/fig_ppo_game{args.tag}.pdf", bbox_inches="tight")
+print(json.dumps({k: v["summary"] for k, v in out.items() if k in ("nash", "ac")}, indent=2))

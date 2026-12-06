@@ -1,0 +1,26 @@
+
+\subsection{Do learners reach the equilibrium?}\label{sec:drl_dynamics}
+Section~\ref{sec:drl_game} shows that PPO can best-respond to fixed opponents. Whether a population of learners reaches the equilibrium is a different question. We study the simplest symmetric learning dynamics (experiment B4). All $N$ traders share a schedule $x^{(m)}$, starting from the stand-alone Almgren--Chriss schedule, that is, from traders who ignore the game. In round $m$, a PPO agent, warm-started from round $m-1$, learns a best response to $N-1$ opponents playing $x^{(m)}$, and the population moves part of the way towards it, $x^{(m+1)}=(1-\alpha)x^{(m)}+\alpha x^{\rm PPO}$, with $\alpha=0.5$. This is fictitious play with a learned best response. Training uses $3\times10^5$ steps in the first round and $1\times10^5$ in each later round. We measure the distance to the equilibrium by the exploitability $J(x^{(m)};x^{(m)})/J(\mathrm{BR};x^{(m)})-1$, the relative gain available to a trader who deviates optimally, and run the same dynamics with the exact best response as a reference.
+
+With $N=5$ the exploitability falls from 7.0\% at the start to 0.02\% after 8 rounds (mean over 1 seed), and the population schedule ends within 0.6 contracts of the Nash schedule (Table~\ref{tab:dynamics}, Figure~\ref{fig:dynamics}). The exact-best-response dynamics reach 0.00041\% in the same number of rounds. The learned dynamics track the exact ones in the first rounds and then level off, while the exact dynamics keep converging. Because each round moves only part of the way, errors of individual learned best responses are averaged, and the residual exploitability is smaller than the single best-response gaps of Table~\ref{tab:ppo_game}. In this game, then, a population of PPO learners moves from the naive schedule to an approximate equilibrium in a few rounds; the remaining distance is learning error, not a failure of the dynamics.
+
+\begin{table}[t]
+\centering
+\caption{Experiment B4: PPO fictitious play in the permanent-impact game ($\gamma=10^{-6}$, $n=50$, $\alpha=0.5$). Exploitability (\%) at the start, after two rounds and at the end; sup-distance of the final population schedule from the Nash schedule (contracts); last column: exploitability of the exact-best-response dynamics after the same number of rounds.}
+\label{tab:dynamics}
+\small
+\begin{tabular}{rrrrrrr}
+\toprule
+$N$ & Seed & Start & Round 2 & Final & $\sup|I-I^{\rm Nash}|$ & Exact BR \\
+\midrule
+5 & 0 & 7.04 & 0.380 & 0.018 & 0.63 & 0.00041 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_ppo_multiagent_N5_seed0}
+\caption{Experiment B4, $N=5$. Left: exploitability by round under PPO and exact best-response dynamics. Right: the population schedule after the last round, the Nash equilibrium and the starting Almgren--Chriss schedule.}
+\label{fig:dynamics}
+\end{figure}

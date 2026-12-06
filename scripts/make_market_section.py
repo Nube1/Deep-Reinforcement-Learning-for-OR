@@ -164,9 +164,9 @@ if os.path.exists("results/impact_calibration.json"):
         rows_i.append(f"{s_} & {v['sigma_D_bps']:.0f} & {v['V_D']/1e3:,.0f} & {100*v['window_share_of_day']:.1f} & {cs} & "
                       f"{cfg(s_, pm, kTs[0])['strategies']['TWAP']['impact_bps']:.1f} \\\\")
     pool = {(r["Y"], r["phi"], r["kT"], r["strategy"]): r for r in ic["_pooled"]}
-    snames = {"AC_linear": "AC, linearised $\\eta_{\\rm eq}$", "AC_adaptive": "AC-adaptive, $\\eta_{\\rm eq}$", "Power_opt": "Optimum under $|v|^{3/2}$"}
+    snames = {"VWAP": "VWAP (ex-ante profile)", "AC_linear": "AC, linearised $\\eta_{\\rm eq}$", "AC_adaptive": "AC-adaptive, $\\eta_{\\rm eq}$", "Power_opt": "Optimum under $|v|^{3/2}$"}
     rows_s = []
-    for st in ["AC_linear", "AC_adaptive", "Power_opt"]:
+    for st in (["VWAP"] if (Ym, pm, kTs[0], "VWAP") in pool else []) + ["AC_linear", "AC_adaptive", "Power_opt"]:
         rows_s.append(snames[st] + " & " + " & ".join(f"{pool[(Ym, ph, kT, st)]['objective_vs_twap_pct']:+.1f}" for kT in kTs for ph in phis) + " \\\\")
     def obj(st, kT, ph=pm, Y=Ym):
         return pool[(Y, ph, kT, st)]["objective_vs_twap_pct"]
@@ -186,13 +186,21 @@ if os.path.exists("results/impact_calibration.json"):
                if pow_faster else "")
     robust_txt = ("This ranking holds at every value of $Y$, $\\phi$ and $\\kappa T$ considered." if (pow_best and lin_worst)
                   else "The ranking varies across $Y$, $\\phi$ and $\\kappa T$; full results are in the replication files.")
+    vwap_txt = ""
+    if (Ym, pm, kTs[0], "VWAP") in pool:
+        vw_imp = [pool[(Y, ph, kTs[0], "TWAP")]["impact_bps"] - pool[(Y, ph, kTs[0], "VWAP")]["impact_bps"] for Y in Ys for ph in phis]
+        vw_low = all(pool[(c[0], c[1], c[2], "VWAP")]["impact_bps"] <= min(pool[(c[0], c[1], c[2], st)]["impact_bps"] for st in trio + ["TWAP"]) for c in allcfg)
+        vwap_txt = (" VWAP, which follows the slot's ex-ante volume profile, has "
+                    + ("the lowest impact cost of all schedules in every configuration" if vw_low else "lower impact than TWAP")
+                    + f", {min(vw_imp):.2f} to {max(vw_imp):.2f} basis points below TWAP: it avoids trading into thin bars, which the square-root cost penalises. "
+                    "It does not reduce price risk, so its gain in the mean--variance objective is smaller than that of the risk-averse schedules.")
     imp_txt = f"""
 \\subsection{{Impact calibrated to the square-root law}}\\label{{sec:impactcal}}
 Bars contain no fills, so impact cannot be measured from them. It can, however, be calibrated. Studies of large proprietary and broker metaorder data find that the average cost per unit of a metaorder of size $Q$ is close to $Y\\sigma_D\\sqrt{{Q/V_D}}$, where $\\sigma_D$ is daily volatility, $V_D$ daily volume and $Y$ a constant of order one \\citep{{Almgren2005,Toth2011,Bucci2019,Bouchaud2018}}. Every input except $Y$ is observable in our bars, so we set $Y\\in\\{{{', '.join(f'{y:g}' for y in Ys)}\\}}$ and measure the rest. For each contract, $\\sigma_D$ is the realized volatility of all 5-minute bars of the day and $V_D$ the day's traded volume. The order is a fixed fraction $\\phi\\in\\{{{', '.join(f'{100*p:g}' for p in phis)}\\}}\\%$ of the volume expected in its 30-minute window. A child order $x_k$ in a step of length $\\Delta$ costs $x_k\\,c\\,\\sqrt{{(x_k/\\Delta)\\,\\bar v/v_k}}$, with $c=Y\\sigma_D\\sqrt{{Q/V_D}}$, where $v_k$ is the volume of that bar and $\\bar v$ the window average. A TWAP order in flat volume therefore pays exactly the square-root law, and trading into a thin bar costs more. Schedules use only first-half information: $\\hat c$ from the average $\\sigma_D$ and $V_D$, and the median volume of the window's time slot. Realized costs in the second half use that day's $\\sigma_D$, $V_D$ and bar volumes.
 
 At $\\phi={100*pm:g}\\%$ and $Y={Ym:g}$ the calibrated TWAP cost is between {min(c_mid):.1f} and {max(c_mid):.1f} basis points (Table~\\ref{{tab:impactcal}}), and between {min(lowY):.1f} and {max(lowY):.1f} at $Y={Ys[0]:g}$. The linear coefficient $\\eta=2.5\\times10^{{-7}}$ used in Section~\\ref{{sec:drl}} and in Table~\\ref{{tab:market_strat}} implies {lin:.2f} basis points for the same TWAP order, so it understates realistic costs by a factor of {min(c_mid)/lin:.0f} to {max(c_mid)/lin:.0f}. Realized TWAP impact exceeds the ex-ante estimate by {excess:.0f}\\% on average: costs are convex in the participation rate, so variation in bar volume within the window and in daily volatility and volume raises the average cost.
 
-We compare four schedules: TWAP; Almgren--Chriss with the linear-equivalent coefficient $\\eta_{{\\rm eq}}=\\hat c$, which prices a TWAP order exactly like the square-root law; the same rule re-solved each step with ex-ante volatility; and the static optimum under $|v|^{{3/2}}$ cost from Section~\\ref{{sec:nonlinear}}. Risk aversion is set per contract so that $\\kappa T\\in\\{{{', '.join(f'{k:g}' for k in kTs)}\\}}$ at $\\eta_{{\\rm eq}}$. Table~\\ref{{tab:impactcal_strat}} reports the change in the mean--variance objective relative to TWAP, pooled with equal weight over contracts. {rank_txt} The linearised Almgren--Chriss schedule gives up {min(gap):.1f} to {max(gap):.1f} percentage points of the objective relative to it at $\\phi={100*pm:g}\\%$.{why_txt} {robust_txt} The improvements over TWAP come mainly from lower variance. Calibration is not measurement: measuring the cost of these schedules requires fills, from proprietary execution records or order-by-order data.
+We compare five schedules: TWAP; VWAP on the slot's volume profile estimated from the first half; Almgren--Chriss with the linear-equivalent coefficient $\\eta_{{\\rm eq}}=\\hat c$, which prices a TWAP order exactly like the square-root law; the same rule re-solved each step with ex-ante volatility; and the static optimum under $|v|^{{3/2}}$ cost from Section~\\ref{{sec:nonlinear}}. Risk aversion is set per contract so that $\\kappa T\\in\\{{{', '.join(f'{k:g}' for k in kTs)}\\}}$ at $\\eta_{{\\rm eq}}$. Table~\\ref{{tab:impactcal_strat}} reports the change in the mean--variance objective relative to TWAP, pooled with equal weight over contracts. {rank_txt}{vwap_txt} The linearised Almgren--Chriss schedule gives up {min(gap):.1f} to {max(gap):.1f} percentage points of the objective relative to it at $\\phi={100*pm:g}\\%$.{why_txt} {robust_txt} The improvements over TWAP come mainly from lower variance. Calibration is not measurement: measuring the cost of these schedules requires fills, from proprietary execution records or order-by-order data.
 
 \\begin{{table}}[t]
 \\centering

@@ -1,0 +1,106 @@
+\section{Evidence from intraday futures data}\label{sec:market}
+
+\paragraph{Data} We use 5-minute bars for six liquid futures contracts from Yahoo Finance: WTI crude oil (CL), E-mini S\&P~500 (ES), gold (GC), E-mini Nasdaq-100 (NQ), E-mini Russell~2000 (RTY), E-mini Dow (YM). The bars are collected by a scheduled pipeline in the code repository, and the sample runs from 2026-09-25 to 2026-12-04 (49 trading days per contract). Within regular trading hours we form non-overlapping 30-minute execution windows starting at 10:00, 10:30, \dots, 15:30 New York time, which gives 3528 windows in total. Prices are normalised by the arrival price. Ex-ante volatility is the realized variance over the 6 hours before the window, including the overnight session, rescaled to 30 minutes.
+
+\paragraph{Volatility level} Average 30-minute volatility ranges from 13 to 48 basis points across contracts (Table~\ref{tab:market}). This is an order of magnitude below the illustrative $\sigma=0.02$ of Section~\ref{sec:control}. With $\lambda=0.05$ and $\eta=2.5\times10^{-7}$, the implied $\kappa T$ is between 0.6 and 2.2, so at realistic volatility the Almgren--Chriss schedule is much closer to TWAP than in Figure~\ref{fig:ac}.
+
+\paragraph{What drives the tails} This analysis needs no impact assumption. For the Almgren--Chriss schedule we compute the price-risk part of the shortfall, $S=-\sum_kI_k(P_{k+1}-P_k)$, in every window. To pool contracts we divide $S$ by the contract's long-run volatility; this leaves the window-to-window variation in volatility in place. We then divide instead by the ex-ante volatility, which removes it to the extent that it is predictable. Pooled over all windows, the excess kurtosis is 4.97 $[3.91,6.02]$ after the first normalisation and 5.44 $[3.76,7.21]$ after the second (point estimate and 95\% bootstrap interval; \citealp{EfronTibshirani1993}). Under the calibrated Heston model of Section~\ref{sec:heston} the first number would be about 1. Estimating volatility from a finite window itself fattens the tails of the scaled variable; for Gaussian returns this effect is about 0.09 here, so values of that size are the relevant benchmark rather than zero. Scaling by ex-ante volatility does not reduce the excess kurtosis, whereas scaling by the volatility realized within the same window removes it (excess kurtosis -0.77 $[-0.83,-0.71]$; the slightly negative value is the known effect of self-normalisation), in line with the near-Gaussianity of returns standardised by realized volatility \citep{Andersen2001}. The tails therefore come from bursts of volatility inside the execution window that are not predictable from the preceding hours, not from the persistent differences in volatility level that drive Proposition~\ref{prop:kurtosis}. In the 1\% most extreme windows the realized variance is a median 6.9 times its ex-ante estimate (maximum 29); these windows account for 65\% of the fourth moment, and without them the ex-ante-scaled kurtosis falls to 1.8. Of the 20 most extreme windows, 12 share their day and time with another contract, which points to market-wide shocks, such as jumps \citep{BNS2004} or news \citep{Andersen2003}, rather than contract-specific noise; extreme versions of such episodes are documented by \citet{Kirilenko2017}. With 1-minute bars (1296 windows over the last month or so), the corresponding values are 5.24 $[3.09,7.17]$ and 6.67 $[3.96,8.86]$. The tails matter for risk measurement: for the pooled long-run-scaled term, the ratio of $\CVaR_\alpha$ to that of a Gaussian with the same variance is 1.25 at $\alpha=0.95$, 1.54 at $0.99$ and 1.64 at $0.995$, larger than the Heston values of Section~\ref{sec:cvar}. Results by contract are in Table~\ref{tab:market} and Figure~\ref{fig:market}.
+
+\begin{table}[t]
+\centering
+\caption{Intraday futures, 5-minute bars, 30-minute windows. $\bar\sigma$: average 30-minute volatility (bps) on the first half of the sample. Excess kurtosis of the Almgren--Chriss price-risk term, scaled by long-run and by ex-ante volatility, with 95\% bootstrap intervals. $\kappa T$ at $\eta=2.5\times10^{-7}$, $\lambda=0.05$.}
+\label{tab:market}
+\small
+\begin{tabular}{lrrrccr}
+\toprule
+ & Days & Windows & $\bar\sigma$ & Kurt.\ (long-run) & Kurt.\ (ex-ante) & $\kappa T$ \\
+\midrule
+CL & 49 & 588 & 48.2 & 9.66 $[1.24,18.03]$ & 3.32 $[1.16,5.78]$ & 2.16 \\
+ES & 49 & 588 & 13.4 & 4.48 $[2.41,6.48]$ & 4.74 $[2.05,7.21]$ & 0.60 \\
+GC & 49 & 588 & 18.0 & 5.31 $[2.99,7.54]$ & 7.49 $[3.26,10.52]$ & 0.80 \\
+NQ & 49 & 588 & 19.8 & 3.24 $[1.84,4.55]$ & 3.99 $[1.72,6.19]$ & 0.89 \\
+RTY & 49 & 588 & 19.0 & 3.40 $[1.52,5.22]$ & 6.15 $[2.02,11.23]$ & 0.85 \\
+YM & 49 & 588 & 13.6 & 3.93 $[1.86,5.82]$ & 4.04 $[1.92,6.39]$ & 0.61 \\
+\midrule
+Pooled & & 3528 & & 4.97 $[3.91,6.02]$ & 5.44 $[3.76,7.21]$ & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Strategies under linear impact} With the linear impact of the simulations, volatility estimated on the first half of each contract's sample and the strategies compared on the second half (Table~\ref{tab:market_strat}), the differences between TWAP, static and adaptive Almgren--Chriss are fractions of a basis point, against shortfall standard deviations of several basis points. The only differences significant at the 5\% level are TWAP at $\eta=2.5\times10^{-8}$ (+0.56 bps, $p=0.007$); AC-adaptive at $\eta=2.5\times10^{-8}$ (-0.34 bps, $p=0.001$). Section~\ref{sec:impactcal} replaces the assumed coefficient by a calibrated one.
+
+\begin{table}[t]
+\centering
+\caption{Out-of-sample shortfall differences relative to static Almgren--Chriss (bps; paired $t$-test, pooled over contracts) under assumed linear impact $\eta$.}
+\label{tab:market_strat}
+\small
+\begin{tabular}{lccr}
+\toprule
+$\eta$ & TWAP $-$ AC & AC-adaptive $-$ AC & Windows \\
+\midrule
+$2.5\times10^{-8}$ & +0.560 ($p=0.01$) & -0.336 ($p=0.00$) & 1800 \\
+$2.5\times10^{-7}$ & +0.089 ($p=0.18$) & -0.058 ($p=0.36$) & 1800 \\
+$2.5\times10^{-6}$ & +0.009 ($p=0.30$) & -0.003 ($p=0.82$) & 1800 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_backtest_5m}
+\caption{Intraday futures, 2026-09-25 to 2026-12-04. Left: normal Q--Q plot of the pooled Almgren--Chriss price-risk term, scaled by long-run and by ex-ante volatility. Right: excess kurtosis by contract with 95\% bootstrap intervals.}
+\label{fig:market}
+\end{figure}
+
+\subsection{Impact calibrated to the square-root law}\label{sec:impactcal}
+Bars contain no fills, so impact cannot be measured from them. It can, however, be calibrated. Studies of large proprietary and broker metaorder data find that the average cost per unit of a metaorder of size $Q$ is close to $Y\sigma_D\sqrt{Q/V_D}$, where $\sigma_D$ is daily volatility, $V_D$ daily volume and $Y$ a constant of order one \citep{Almgren2005,Toth2011,Bucci2019,Bouchaud2018}. Every input except $Y$ is observable in our bars, so we set $Y\in\{0.5, 1\}$ and measure the rest. For each contract, $\sigma_D$ is the realized volatility of all 5-minute bars of the day and $V_D$ the day's traded volume. The order is a fixed fraction $\phi\in\{1, 5, 10\}\%$ of the volume expected in its 30-minute window. A child order $x_k$ in a step of length $\Delta$ costs $x_k\,c\,\sqrt{(x_k/\Delta)\,\bar v/v_k}$, with $c=Y\sigma_D\sqrt{Q/V_D}$, where $v_k$ is the volume of that bar and $\bar v$ the window average. A TWAP order in flat volume therefore pays exactly the square-root law, and trading into a thin bar costs more. Schedules use only first-half information: $\hat c$ from the average $\sigma_D$ and $V_D$, and the median volume of the window's time slot. Realized costs in the second half use that day's $\sigma_D$, $V_D$ and bar volumes.
+
+At $\phi=5\%$ and $Y=1$ the calibrated TWAP cost is between 3.0 and 11.5 basis points (Table~\ref{tab:impactcal}), and between 1.5 and 5.8 at $Y=0.5$. The linear coefficient $\eta=2.5\times10^{-7}$ used for illustration in Section~\ref{sec:control} and in Table~\ref{tab:market_strat} implies 0.25 basis points for the same TWAP order, so it understates realistic costs by a factor of 12 to 46. Realized TWAP impact exceeds the ex-ante estimate by 58\% on average: costs are convex in the participation rate, so variation in bar volume within the window and in daily volatility and volume raises the average cost.
+
+We compare five schedules: TWAP; VWAP on the slot's volume profile estimated from the first half; Almgren--Chriss with the linear-equivalent coefficient $\eta_{\rm eq}=\hat c$, which prices a TWAP order exactly like the square-root law; the same rule re-solved each step with ex-ante volatility; and the static optimum under $|v|^{3/2}$ cost from Section~\ref{sec:nonlinear}. Risk aversion is set per contract so that $\kappa T\in\{1, 3\}$ at $\eta_{\rm eq}$. Table~\ref{tab:impactcal_strat} reports the change in the mean--variance objective relative to TWAP, pooled with equal weight over contracts. The schedule that is optimal for the concave cost has the best objective in every configuration. VWAP, which follows the slot's ex-ante volume profile, has the lowest impact cost of all schedules in every configuration, 0.05 to 0.32 basis points below TWAP: it avoids trading into thin bars, which the square-root cost penalises. It does not reduce price risk, so its gain in the mean--variance objective is smaller than that of the risk-averse schedules. The linearised Almgren--Chriss schedule gives up 5.0 to 10.5 percentage points of the objective relative to it at $\phi=5\%$. The concave-cost optimum trades faster than the linearised rule (its realized impact is higher): under concave impact, fast trading costs less than the linear model believes, so the linear rule front-loads too little. This ranking holds at every value of $Y$, $\phi$ and $\kappa T$ considered. The improvements over TWAP come mainly from lower variance. Calibration is not measurement: measuring the cost of these schedules requires fills, from proprietary execution records or order-by-order data.
+
+\begin{table}[t]
+\centering
+\caption{Square-root impact calibration from 5-minute bars, $Y=1$. $\sigma_D$: daily realized volatility (bps); $V_D$: average daily volume (thousand contracts); window: median share of daily volume in a 30-minute window. $\hat c$: ex-ante TWAP impact cost (bps) at participation $\phi$. Last column: realized TWAP impact at $\phi=5\%$ in the evaluation half.}
+\label{tab:impactcal}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & $\sigma_D$ & $V_D$ & Window (\%) & $\hat c$, $\phi=1\%$ & $\hat c$, $\phi=5\%$ & $\hat c$, $\phi=10\%$ & Realized \\
+\midrule
+CL & 254 & 270 & 4.1 & 5.2 & 11.5 & 16.3 & 13.5 \\
+ES & 66 & 1,602 & 4.4 & 1.4 & 3.1 & 4.4 & 6.1 \\
+GC & 113 & 141 & 2.5 & 1.8 & 4.0 & 5.6 & 5.6 \\
+NQ & 107 & 611 & 3.9 & 2.1 & 4.7 & 6.7 & 8.5 \\
+RTY & 99 & 187 & 3.4 & 1.8 & 4.1 & 5.8 & 6.4 \\
+YM & 74 & 88 & 3.3 & 1.3 & 3.0 & 4.2 & 4.7 \\
+\midrule
+Paper's linear $\eta$ & & & & \multicolumn{3}{c}{0.25 (any $\phi$)} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Out-of-sample mean--variance objective relative to TWAP (\%, negative is better) under calibrated square-root impact, $Y=1$, pooled over 6 contracts.}
+\label{tab:impactcal_strat}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{$\kappa T=1$} & \multicolumn{3}{c}{$\kappa T=3$} \\
+ & $\phi=1\%$ & $\phi=5\%$ & $\phi=10\%$ & $\phi=1\%$ & $\phi=5\%$ & $\phi=10\%$ \\
+\midrule
+VWAP (ex-ante profile) & -6.1 & -5.9 & -5.9 & -8.2 & -8.6 & -9.0 \\
+AC, linearised $\eta_{\rm eq}$ & -5.0 & -4.8 & -4.6 & -44.6 & -42.9 & -40.2 \\
+AC-adaptive, $\eta_{\rm eq}$ & -9.6 & -9.1 & -8.6 & -55.7 & -50.1 & -42.8 \\
+Optimum under $|v|^{3/2}$ & -10.6 & -9.7 & -9.3 & -57.9 & -53.4 & -47.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_impact_calibration}
+\caption{Left: calibrated TWAP impact cost by contract and participation rate, against the cost implied by the linear coefficient of Section~\ref{sec:control}. Right: out-of-sample objective relative to TWAP, pooled over contracts.}
+\label{fig:impactcal}
+\end{figure}
