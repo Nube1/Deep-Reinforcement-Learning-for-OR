@@ -36,12 +36,8 @@
 \begin{frontmatter}
 \title{Execution Games with Permanent Price Impact: Explicit Equilibria, Mean-Field Limit and Benchmarks for Reinforcement Learning}
 
-\author[wits]{R.~R.~M.~Mahomane}
-\author[unam]{S.~M.~Nuugulu\corref{cor}}\ead{snuugulu@unam.na}
-\author[wits]{J.~Mahlangu}
-\cortext[cor]{Corresponding author}
-\address[wits]{School of Pathology, Division of Molecular Medicine and Haematology, Faculty of Health Sciences, University of the Witwatersrand, 1 Jan Smuts Avenue, Braamfontein, Johannesburg 2000, South Africa}
-\address[unam]{Department of Computing, Mathematical \& Statistical Science, University of Namibia, Windhoek 13301, Namibia}
+\author{R.~R.~M.~Mahomane}
+\address{School of Pathology, Division of Molecular Medicine and Haematology, Faculty of Health Sciences, University of the Witwatersrand, 1 Jan Smuts Avenue, Braamfontein, Johannesburg 2000, South Africa}
 
 \begin{abstract}
 We study liquidation by $N$ risk-averse traders whose sales move a common price through permanent impact, in the setting of \citet{CarlinLoboViswanathan2007} extended to risk aversion and to traders of different sizes. We prove that the open-loop Nash equilibrium exists and is unique for arbitrary sizes and risk aversions, give it in closed form when risk aversions are equal, and as the solution of a linear boundary-value problem otherwise. Competition makes every trader sell faster than alone, and with heterogeneous risk aversion the risk-averse traders overshoot into small short positions. Because permanent impact is a fixed transfer for the group, the cooperative solution is the Almgren--Chriss schedule for each trader, and the race to sell first raises each trader's cost relative to the cooperative solution, by 4.5\% with five traders and 25\% with twenty in our main calibration and by more when price risk is lower. With impact scaled by the number of traders, the equilibrium converges to an explicit mean-field limit at rate $O(1/N)$, and the cost of competition converges to 15.5\% rather than vanishing. The explicit solutions make the game a benchmark for learning algorithms. A proximal policy optimisation agent that best-responds to opponents playing the equilibrium recovers it to within 0.22\% of the optimal objective, against 6.77\% for a trader who ignores the game, and it learns to exploit opponents who do. When every trader learns in this way, the population converges from the naive schedule to an approximate equilibrium in a few rounds. In the single-agent problem under Heston volatility, where we compute the exact optimum, the same algorithm is within 0.1\% of it; a volatility-adaptive Almgren--Chriss rule is optimal to within $10^{-5}$, which is why PPO cannot beat it. All numbers and figures are produced by public code.
@@ -367,10 +363,10 @@ Several extensions follow. Our learning dynamics are symmetric and synchronous; 
 All figures and numbers in this paper are produced by the code at \url{https://github.com/Nube1/Deep-Reinforcement-Learning-for-OR}: \texttt{scripts/make\_figures.py} (Sections~\ref{sec:control}--\ref{sec:game}), \texttt{scripts/train\_ppo.py} and \texttt{scripts/make\_ppo\_figures.py} (Section~\ref{sec:drl_single}), \texttt{scripts/train\_ppo\_game.py} (Section~\ref{sec:drl_game}) and \texttt{scripts/ppo\_multiagent.py} (Section~\ref{sec:drl_dynamics}), \texttt{scripts/paperB\_extras.py} (experiment B6) and \texttt{scripts/heston\_dp.py} (experiment B7). Each result is registered under an experiment identifier in \texttt{experiments.yaml} (B1: Section~\ref{sec:game}; B2: Section~\ref{sec:drl_single}; B3: Section~\ref{sec:drl_game}; B4--B5: Section~\ref{sec:drl_dynamics}; B6: Section~\ref{sec:game}; B7: Section~\ref{sec:drl_single}), and \texttt{make paperB} reproduces the ones that run in minutes; the others run in the repository's \emph{Experiments} workflow.
 
 \section*{Use of generative AI}
-Generative AI tools were used to assist with drafting, language editing and code. The authors checked all derivations and reran all code, and take full responsibility for the content.
+Generative AI tools were used to assist with drafting, language editing and code. The author checked all derivations and reran all code, and takes full responsibility for the content.
 
 \section*{Declaration of competing interest}
-The authors report no competing interests.
+The author reports no competing interests.
 
 \section*{Funding}
 This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.

@@ -37,12 +37,8 @@
 \begin{frontmatter}
 \title{Fat Tails in the Cost of Optimal Execution: Stochastic Volatility, Tail Risk and Intraday Evidence}
 
-\author[wits]{R.~R.~M.~Mahomane}
-\author[unam]{S.~M.~Nuugulu\corref{cor}}\ead{snuugulu@unam.na}
-\author[wits]{J.~Mahlangu}
-\cortext[cor]{Corresponding author}
-\address[wits]{School of Pathology, Division of Molecular Medicine and Haematology, Faculty of Health Sciences, University of the Witwatersrand, 1 Jan Smuts Avenue, Braamfontein, Johannesburg 2000, South Africa}
-\address[unam]{Department of Computing, Mathematical \& Statistical Science, University of Namibia, Windhoek 13301, Namibia}
+\author{R.~R.~M.~Mahomane}
+\address{School of Pathology, Division of Molecular Medicine and Haematology, Faculty of Health Sciences, University of the Witwatersrand, 1 Jan Smuts Avenue, Braamfontein, Johannesburg 2000, South Africa}
 
 \begin{abstract}
 Execution algorithms are designed and assessed by the mean and variance of the implementation shortfall, but the losses that matter for risk management sit in its tail. We study the distribution of the shortfall of a deterministic liquidation schedule such as the Almgren--Chriss solution. Under Heston stochastic volatility the shortfall is a normal variance mixture, and we give its excess kurtosis in closed form. The formula separates two sources of fat tails. Variation of volatility within a 30-minute execution window contributes almost nothing, of order $h$ in the horizon $h$, whereas variation of the volatility level from one execution to the next yields excess kurtosis close to $3\xi^2/(2\kappa\theta)$. We prove that the conditional value-at-risk of the shortfall exceeds that of a Gaussian with the same variance by a factor that diverges in the tail, and give the exact excess kurtosis under rough fractional stochastic volatility. We then confront the theory with intraday futures data. \marketsummary{} \marketlong{} \marketimpact{} All numbers and figures are produced by public code.
@@ -240,10 +236,10 @@ Several extensions follow. Rough-volatility models \citep{GatheralJaissonRosenba
 All figures and numbers in this paper are produced by the code at \url{https://github.com/Nube1/Deep-Reinforcement-Learning-for-OR}: \texttt{scripts/make\_figures.py} (Sections~\ref{sec:control}--\ref{sec:distribution}), \texttt{scripts/fetch\_bars.py}, \texttt{scripts/backtest\_bars.py} and \texttt{scripts/make\_market\_section.py} (Section~\ref{sec:market}), \texttt{scripts/impact\_calibration.py} (Section~\ref{sec:impactcal}) and \texttt{scripts/paperA\_robustness.py} (Section~\ref{sec:tailsource}). Each result is registered under an experiment identifier A1--A7 in \texttt{experiments.yaml} (A1: Section~\ref{sec:distribution}; A2: Section~\ref{sec:market}; A3: Section~\ref{sec:impactcal}; A4--A6: Section~\ref{sec:tailsource}; A7: Section~\ref{sec:long}), and \texttt{make paperA} reproduces them. The futures bars are downloaded from Yahoo Finance by a scheduled workflow in the same repository; redistribution of the data is subject to Yahoo's terms. A second workflow downloads several years of Dukascopy quotes, runs the backtest on the build server and publishes only the results.
 
 \section*{Use of generative AI}
-Generative AI tools were used to assist with drafting, language editing and code. The authors checked all derivations and reran all code, and take full responsibility for the content.
+Generative AI tools were used to assist with drafting, language editing and code. The author checked all derivations and reran all code, and takes full responsibility for the content.
 
 \section*{Declaration of competing interest}
-The authors report no competing interests.
+The author reports no competing interests.
 
 \section*{Funding}
 This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
