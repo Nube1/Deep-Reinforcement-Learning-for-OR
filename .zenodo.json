@@ -1,0 +1,21 @@
+{
+  "title": "Optimal execution: tail risk, execution games and reinforcement-learning benchmarks (code and results)",
+  "upload_type": "software",
+  "description": "Code, results and LaTeX sources for two papers by R. R. M. Mahomane: (A) 'Fat Tails in the Cost of Optimal Execution: Stochastic Volatility, Tail Risk and Intraday Evidence' and (B) 'Execution Games with Permanent Price Impact: Explicit Equilibria, Mean-Field Limit and Benchmarks for Reinforcement Learning'. Every figure and number in both papers is produced by this code; each result has an experiment identifier (A1-A7, B1-B7) in experiments.yaml. Raw Yahoo Finance bars are not redistributed; derived per-window statistics are included.",
+  "creators": [
+    {
+      "name": "Mahomane, Ronald R.",
+      "affiliation": "University of the Witwatersrand"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": ["optimal execution", "market impact", "tail risk", "stochastic volatility", "Nash equilibrium", "mean-field games", "reinforcement learning", "benchmarks"],
+  "related_identifiers": [
+    {
+      "identifier": "10.1016/j.dajour.2026.100738",
+      "relation": "references",
+      "scheme": "doi"
+    }
+  ]
+}
