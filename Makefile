@@ -1,19 +1,31 @@
 # Reproduce the two papers.  Experiment identifiers: experiments.yaml
+#
+#   make pdfA / make pdfB        build the papers from the committed results
+#   make paperA / make paperB    regenerate the generated sections and fast results
+#   make paperA-full             rerun A2-A4 as well (needs raw bars in data/, see README)
+#   make test                    run the tests
 PY ?= python3
 
-.PHONY: paperA paperB pdfA pdfB list
+.PHONY: list test paperA paperA-full paperB pdfA pdfB
 
 list:
 	$(PY) scripts/run_experiment.py
 
+test:
+	$(PY) -m pytest -q tests
+
 # ---------------- Paper A: tail risk of execution costs
 paperA:
 	$(PY) scripts/run_experiment.py A1
+	$(PY) scripts/paperA_robustness.py
+	$(PY) scripts/make_market_section.py papers/A A
+	$(PY) scripts/make_paperA_robustness_section.py papers/A
+
+paperA-full:
 	$(PY) scripts/run_experiment.py A2
 	$(PY) scripts/run_experiment.py A3
 	$(PY) scripts/run_experiment.py A4
-	$(PY) scripts/make_market_section.py papers/A A
-	$(PY) scripts/make_paperA_robustness_section.py papers/A
+	$(MAKE) paperA
 
 pdfA:
 	mkdir -p papers/A/figures && cp figures/*.pdf papers/A/figures/
@@ -22,8 +34,6 @@ pdfA:
 # ---------------- Paper B: execution games and learning benchmarks
 paperB:
 	$(PY) scripts/run_experiment.py B1
-	$(PY) scripts/run_experiment.py B3
-	$(PY) scripts/run_experiment.py B4
 	$(PY) scripts/run_experiment.py B6
 	$(PY) scripts/run_experiment.py B7
 	$(PY) scripts/make_paperB_learning_section.py papers/B

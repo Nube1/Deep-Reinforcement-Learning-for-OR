@@ -263,7 +263,7 @@ if os.path.exists(lp):
              for s_, v in L["instruments"].items()]
     ltd = LP["tail_diagnostics"]
     rob_txt_l, yr_txt = "", ""
-    wf = "results/long/backtest_windows_1m.csv"
+    wf = "results/long/backtest_windows_1m.csv.gz"
     if os.path.exists(wf):
         import pandas as pd
         from scipy import stats as _st

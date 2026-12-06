@@ -13,7 +13,7 @@ A6  Jumps.  On 1-minute bars, bipower variation (Barndorff-Nielsen & Shephard 20
     with w the jump share of variance and nu the expected number of jumps per
     window (Gaussian jump sizes).  We compare this prediction with the data.
 
-Inputs: results/backtest_windows_*.csv written by scripts/backtest_bars.py.
+Inputs: results/backtest_windows_*.csv.gz written by scripts/backtest_bars.py.
 Usage:  python scripts/paperA_robustness.py
 """
 import json
@@ -42,8 +42,8 @@ def kci(x, B=2000):
 
 # ------------------------------------------------------------------ A4 horizon
 hor = {}
-for w, f in [(15, "results/backtest_windows_5m_w15.csv"), (30, "results/backtest_windows_5m.csv"),
-             (60, "results/backtest_windows_5m_w60.csv")]:
+for w, f in [(15, "results/backtest_windows_5m_w15.csv.gz"), (30, "results/backtest_windows_5m.csv.gz"),
+             (60, "results/backtest_windows_5m_w60.csv.gz")]:
     d = pd.read_csv(f)
     hp = HestonParams()
     hp_h = HestonParams(**{**hp.__dict__, "horizon_years": hp.horizon_years * w / 30, "stationary_v0": True})
@@ -71,7 +71,7 @@ out["A4_rough_fit"] = rough
 print("A4 rough", rough)
 
 # ------------------------------------------------------------------ A5 time of day
-d = pd.read_csv("results/backtest_windows_5m.csv")
+d = pd.read_csv("results/backtest_windows_5m.csv.gz")
 tod = {}
 for slot, g in d.groupby("start"):
     tod[slot] = dict(n=len(g), ex_ante=kci(g.S_exante, 1000), long_run=kci(g.S_uncond, 1000),
@@ -81,7 +81,7 @@ for k, v in tod.items():
     print("A5", k, v["n"], np.round(v["ex_ante"], 2))
 
 # ------------------------------------------------------------------ A6 jumps (1m bars)
-d1 = pd.read_csv("results/backtest_windows_1m.csv")
+d1 = pd.read_csv("results/backtest_windows_1m.csv.gz")
 m = d1.m.to_numpy()
 rv, bv, tq = d1.rv.to_numpy(), d1.bv.to_numpy(), d1.tq.to_numpy()
 theta = np.pi ** 2 / 4 + np.pi - 5
