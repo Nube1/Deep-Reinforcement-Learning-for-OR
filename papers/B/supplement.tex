@@ -1,0 +1,230 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,longtable}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thesection}{S\arabic{section}}
+\begin{document}
+\begin{center}
+{\Large\bfseries Supplementary material}\\[4pt]
+{\large Execution Games with Permanent Price Impact: Explicit Equilibria, Mean-Field Limit and Benchmarks for Reinforcement Learning}
+\end{center}
+\noindent This supplement reports additional tables and figures. Every number is produced by the code accompanying the paper; experiment identifiers refer to its registry of experiments. Section, equation and table references without the prefix S refer to the main paper.
+
+\section{Learning set-up}
+
+\begin{table}[htbp]
+\centering
+\caption{Learning set-up common to the experiments.}\label{tab:s_setup}
+\small
+\begin{tabular}{p{5.2cm}p{9.3cm}}
+\toprule
+Item & Setting \\
+\midrule
+Algorithm & PPO with generalised advantage estimation (Stable-Baselines3) \\
+Networks & separate actor and critic, two hidden layers of 64 units \\
+Learning rate / steps per update / minibatch / epochs & $3\times10^{-4}$ / 2048 / 256 / 10 \\
+Discount / GAE parameter / clip range / entropy bonus & 1 / 0.95 / 0.2 / 0 \\
+Training steps & B2: $10^6$; B3, B5: $3\times10^5$; B4: $3\times10^5$ then $10^5$ per round \\
+Seeds & 0, 1, 2 \\
+Horizon & $n=50$ steps, last step liquidates \\
+Observation & B2: $(I_k/Q,\,t_k,\,\sigma_{t_k}/\sigma)$; B3--B5: $(I_k/Q,\,t_k)$ \\
+Action & fraction of current inventory, clipped Gaussian on $[0,1]$; B5b: logistic map of an unbounded action \\
+Parameters & $\eta=2.5\times10^{-7}$, $\lambda=0.05$, $\sigma=0.02$, $Q=100$, $T=1$; Heston $(3.5, 0.04, 0.3, -0.65)$ \\
+Evaluation & B2, B7: 2000 held-out paths per seed, common random numbers; B3--B5: deterministic policy \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Single agent under Heston volatility (experiments B2, B7)}
+
+\begin{table}[htbp]
+\centering
+\caption{Held-out results by seed (2000 paths each): objective ($\times10^{-2}$), mean and standard deviation of the shortfall (bps), time-averaged inventory (\%), and gap to the exact optimum of experiment B7 (\%).}\label{tab:s_b2}
+\scriptsize
+\begin{tabular}{llrrrrr}
+\toprule
+Seed & Policy & Objective & Mean IS & Std IS & Inventory & Gap to optimum \\
+\midrule
+0 & TWAP & 6.6923 & 2.04 & 116.3 & 51.0 & +242.2347 \\
+0 & AC & 2.0413 & 2.39 & 45.4 & 12.2 & +4.3908 \\
+0 & AC-adaptive & 1.9555 & 2.18 & 43.9 & 13.7 & +0.0002 \\
+0 & PPO & 1.9587 & 2.16 & 43.6 & 13.0 & +0.1912 \\
+0 & Exact optimum & 1.9555 & -- & -- & -- & 0 \\
+\midrule
+1 & TWAP & 6.7015 & -0.30 & 115.7 & 51.0 & +241.4764 \\
+1 & AC & 2.0428 & 1.28 & 43.1 & 12.2 & +4.0900 \\
+1 & AC-adaptive & 1.9625 & 0.90 & 42.5 & 13.6 & +0.0002 \\
+1 & PPO & 1.9635 & 0.94 & 42.3 & 13.5 & +0.0251 \\
+1 & Exact optimum & 1.9625 & -- & -- & -- & 0 \\
+\midrule
+2 & TWAP & 6.6553 & 3.57 & 115.6 & 51.0 & +240.8249 \\
+2 & AC & 2.0360 & 2.07 & 42.5 & 12.2 & +4.2647 \\
+2 & AC-adaptive & 1.9527 & 2.17 & 41.2 & 13.7 & +0.0002 \\
+2 & PPO & 1.9534 & 2.16 & 41.0 & 13.4 & +0.0654 \\
+2 & Exact optimum & 1.9527 & -- & -- & -- & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The expected optimal objective from the recursion is $1.9584\times10^{-2}$; the optimal policy averages $1.9569\times10^{-2}$ on the held-out paths.
+
+\section{Best responses in the game (experiments B3, B5, B5b)}
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment B3 by seed ($N=5$, $\gamma=10^{-6}$): PPO objective, exact best-response objective ($\times10^{-2}$), gap (\%) and largest inventory distance (contracts).}\label{tab:s_b3}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Opponents & Seed & PPO & Best response & Gap & $\sup|I-I^{\rm BR}|$ \\
+\midrule
+Nash & 0 & 4.4875 & 4.4823 & 0.117 & 2.57 \\
+Nash & 1 & 4.4856 & 4.4823 & 0.074 & 2.09 \\
+Nash & 2 & 4.4921 & 4.4823 & 0.220 & 3.58 \\
+Almgren--Chriss & 0 & 4.0453 & 4.0354 & 0.245 & 3.15 \\
+Almgren--Chriss & 1 & 4.0418 & 4.0354 & 0.157 & 1.55 \\
+Almgren--Chriss & 2 & 4.0520 & 4.0354 & 0.411 & 4.08 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Experiments B5 and B5b by seed: gap of PPO to the exact best response against Nash opponents (\%), largest inventory distance (contracts) and the gap of the Almgren--Chriss schedule (\%).}\label{tab:s_b5}
+\scriptsize
+\begin{tabular}{lllrrrr}
+\toprule
+$N$ & $\gamma$ & Action & Seed & PPO gap & $\sup|I-I^{\rm BR}|$ & AC gap \\
+\midrule
+2 & $5.0\times10^{-7}$ & clipped & 0 & 2.092 & 7.73 & 0.22 \\
+2 & $5.0\times10^{-7}$ & clipped & 1 & 0.689 & 4.69 & 0.22 \\
+2 & $5.0\times10^{-7}$ & clipped & 2 & 1.289 & 5.98 & 0.22 \\
+2 & $5.0\times10^{-7}$ & logistic & 0 & 0.011 & 0.44 & 0.22 \\
+2 & $5.0\times10^{-7}$ & logistic & 1 & 0.006 & 0.43 & 0.22 \\
+2 & $5.0\times10^{-7}$ & logistic & 2 & 0.010 & 0.53 & 0.22 \\
+2 & $1.0\times10^{-6}$ & clipped & 0 & 0.856 & 5.60 & 0.77 \\
+2 & $1.0\times10^{-6}$ & clipped & 1 & 0.364 & 3.81 & 0.77 \\
+2 & $1.0\times10^{-6}$ & clipped & 2 & 0.759 & 5.29 & 0.77 \\
+2 & $2.0\times10^{-6}$ & clipped & 0 & 0.342 & 4.09 & 2.44 \\
+2 & $2.0\times10^{-6}$ & clipped & 1 & 0.097 & 2.42 & 2.44 \\
+2 & $2.0\times10^{-6}$ & clipped & 2 & 0.265 & 3.88 & 2.44 \\
+5 & $5.0\times10^{-7}$ & clipped & 0 & 0.786 & 5.61 & 2.29 \\
+5 & $5.0\times10^{-7}$ & clipped & 1 & 0.129 & 2.46 & 2.29 \\
+5 & $5.0\times10^{-7}$ & clipped & 2 & 0.589 & 5.04 & 2.29 \\
+5 & $1.0\times10^{-6}$ & clipped & 0 & 0.135 & 2.69 & 6.77 \\
+5 & $1.0\times10^{-6}$ & clipped & 1 & 0.067 & 1.33 & 6.77 \\
+5 & $1.0\times10^{-6}$ & clipped & 2 & 0.298 & 4.33 & 6.77 \\
+5 & $2.0\times10^{-6}$ & clipped & 0 & 0.027 & 0.97 & 17.27 \\
+5 & $2.0\times10^{-6}$ & clipped & 1 & 0.086 & 1.70 & 17.27 \\
+5 & $2.0\times10^{-6}$ & clipped & 2 & 0.081 & 2.35 & 17.27 \\
+10 & $5.0\times10^{-7}$ & clipped & 0 & 0.114 & 2.45 & 8.04 \\
+10 & $5.0\times10^{-7}$ & clipped & 1 & 0.113 & 1.48 & 8.04 \\
+10 & $5.0\times10^{-7}$ & clipped & 2 & 0.222 & 3.03 & 8.04 \\
+10 & $1.0\times10^{-6}$ & clipped & 0 & 0.053 & 1.26 & 20.01 \\
+10 & $1.0\times10^{-6}$ & clipped & 1 & 0.081 & 1.97 & 20.01 \\
+10 & $1.0\times10^{-6}$ & clipped & 2 & 0.136 & 3.25 & 20.01 \\
+10 & $2.0\times10^{-6}$ & clipped & 0 & 7.237 & 20.82 & 49.15 \\
+10 & $2.0\times10^{-6}$ & clipped & 1 & 7.237 & 20.82 & 49.15 \\
+10 & $2.0\times10^{-6}$ & clipped & 2 & 7.237 & 20.82 & 49.15 \\
+10 & $2.0\times10^{-6}$ & logistic & 0 & 0.014 & 1.09 & 49.15 \\
+10 & $2.0\times10^{-6}$ & logistic & 1 & 0.003 & 0.49 & 49.15 \\
+10 & $2.0\times10^{-6}$ & logistic & 2 & 0.001 & 0.27 & 49.15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Learning dynamics (experiment B4)}
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment B4: exploitability (\%) of the population schedule by round, final distance to the Nash schedule (contracts) and the exploitability of the exact best-response dynamics after the last round.}\label{tab:s_b4}
+\scriptsize
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+$N$ & Seed & R0 & R1 & R2 & R4 & R8 & R12 & $\sup|I-I^{\rm Nash}|$ & Exact \\
+\midrule
+2 & 0 & 0.764 & 0.0286 & 0.00247 & 0.00248 & 0.003 & 0.00223 & 0.23 & 6e-08 \\
+2 & 1 & 0.764 & 0.00424 & 0.00464 & 0.00457 & 0.0114 & 0.00494 & 0.38 & 6e-08 \\
+2 & 2 & 0.764 & 0.00641 & 0.00409 & 0.00414 & 0.00397 & 0.00431 & 0.20 & 6e-08 \\
+5 & 0 & 7.04 & 1.46 & 0.38 & 0.0856 & 0.018 & 0.0104 & 0.73 & 4e-06 \\
+5 & 1 & 7.04 & 1.34 & 0.403 & 0.0792 & 0.0282 & 0.0165 & 0.89 & 4e-06 \\
+5 & 2 & 7.04 & 1.67 & 0.516 & 0.0684 & 0.00843 & 0.00895 & 0.42 & 4e-06 \\
+10 & 0 & 21.6 & 7.31 & 2.64 & 0.484 & 0.0174 & 0.00441 & 0.63 & 0.0008 \\
+10 & 1 & 21.6 & 6.47 & 2.54 & 0.35 & 0.0301 & 0.0123 & 0.80 & 0.0008 \\
+10 & 2 & 21.6 & 7.41 & 2.96 & 0.403 & 0.0352 & 0.0123 & 0.72 & 0.0008 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_ppo_multiagent_N2_seed0}
+\caption{Experiment B4, $N=2$, seed 0.}\label{fig:s_b4_2}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_ppo_multiagent_N10_seed0}
+\caption{Experiment B4, $N=10$, seed 0.}\label{fig:s_b4_10}
+\end{figure}
+
+\section{Checks and sensitivity of the game (experiments B1, B6)}
+
+\begin{table}[htbp]
+\centering
+\caption{Largest difference (contracts) between the exact equilibrium of the discretised game and the closed form of Theorem 4.1, by number of steps $n$ ($\gamma=10^{-6}$).}\label{tab:s_disc}
+\small
+\begin{tabular}{rrrr}
+\toprule
+$N$ & $n=100$ & $n=400$ & $n=1600$ \\
+\midrule
+2 & 0.612 & 0.153 & 0.038 \\
+10 & 3.774 & 0.883 & 0.217 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment B6: per-trader cost of competition relative to the cooperative solution (\%), total / temporary impact and risk only, at fixed $\gamma=10^{-6}$, with $\sigma$ varied to set $\kappa T$.}\label{tab:s_sens}
+\small
+\begin{tabular}{rrcccc}
+\toprule
+$\kappa T$ & $\sigma$ & $N=2$ & $N=5$ & $N=10$ & $N=20$ \\
+\midrule
+1 & 0.0022 & 5.2 / 21.2 & 24.9 / 214.2 & 36.3 / 589.6 & 42.9 / 1349.0 \\
+3 & 0.0067 & 2.3 / 5.3 & 15.3 / 65.9 & 28.1 / 214.7 & 37.7 / 538.0 \\
+8.94 & 0.0200 & 0.4 / 0.6 & 4.5 / 9.6 & 12.9 / 41.9 & 24.6 / 134.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment B6: cost of competition under mean-field scaling $\gamma=\tilde\gamma/N$, $\tilde\gamma=1e-05$ (\%).}\label{tab:s_mf}
+\small
+\begin{tabular}{lrr}
+\toprule
+$N$ & Total & Temporary and risk \\
+\midrule
+2 & 4.50 & 14.56 \\
+5 & 10.56 & 34.16 \\
+10 & 12.94 & 41.86 \\
+20 & 14.18 & 45.88 \\
+50 & 14.94 & 48.34 \\
+100 & 15.19 & 49.17 \\
+1000 & 15.42 & 49.92 \\
+limit & 15.45 & 50.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Conditioning (experiment B6): over 300 random draws of $N\le20$, $\lambda_i\in[0,0.2]$ and $\gamma$, the smallest ratio of the smallest to the largest singular value of $\Phi_{12}$ was $2.4\times10^{-11}$. Competition accelerates selling: over 60 configurations, the largest value of the equilibrium inventory minus the stand-alone inventory was $9.1\times10^{-17}$ (rounding error).
+
+\section{Replication}
+Experiments: B1 and B6 (Section 4), B2 and B7 (Section 5.1), B3 (Section 5.2), B4, B5 and B5b (Section 5.3). B1, B6 and B7 rerun in minutes; B3 and B5b in about an hour on a laptop; B2, B4 and B5 run on a build server. No market data are used.
+
+\end{document}

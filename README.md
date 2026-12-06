@@ -3,7 +3,7 @@
 [![Tests](https://github.com/Nube1/Deep-Reinforcement-Learning-for-OR/actions/workflows/tests.yml/badge.svg)](https://github.com/Nube1/Deep-Reinforcement-Learning-for-OR/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Code, results and LaTeX sources for two companion papers by R. R. M. Mahomane, S. M. Nuugulu and J. Mahlangu:
+Code, results and LaTeX sources for two companion papers by R. R. M. Mahomane:
 
 * **Paper A.** *Fat Tails in the Cost of Optimal Execution: Stochastic Volatility, Tail Risk and Intraday Evidence* ([`papers/A`](papers/A)). It gives the closed-form excess kurtosis of the implementation shortfall under Heston volatility, CVaR understatement by a variance-matched Gaussian, and rough volatility. Evidence comes from intraday futures and a seven-year sample, with impact calibrated to the square-root law.
 * **Paper B.** *Execution Games with Permanent Price Impact: Explicit Equilibria, Mean-Field Limit and Benchmarks for Reinforcement Learning* ([`papers/B`](papers/B)). It proves existence and uniqueness of the Nash equilibrium and quantifies the cost of competition. It derives the mean-field limit, and measures PPO against exact best responses, against learning dynamics and against the exact optimum under Heston volatility.

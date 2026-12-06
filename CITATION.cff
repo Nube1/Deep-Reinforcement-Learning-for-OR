@@ -9,21 +9,12 @@ date-released: "2026-12-06"
 authors:
   - family-names: Mahomane
     given-names: R. R. M.
-  - family-names: Nuugulu
-    given-names: S. M.
-    email: snuugulu@unam.na
-  - family-names: Mahlangu
-    given-names: J.
 references:
   - type: article
     title: "Fat Tails in the Cost of Optimal Execution: Stochastic Volatility, Tail Risk and Intraday Evidence"
     authors:
       - family-names: Mahomane
         given-names: R. R. M.
-      - family-names: Nuugulu
-        given-names: S. M.
-      - family-names: Mahlangu
-        given-names: J.
     year: 2026
     notes: "Working paper (Paper A)"
   - type: article
@@ -31,9 +22,5 @@ references:
     authors:
       - family-names: Mahomane
         given-names: R. R. M.
-      - family-names: Nuugulu
-        given-names: S. M.
-      - family-names: Mahlangu
-        given-names: J.
     year: 2026
     notes: "Working paper (Paper B)"
