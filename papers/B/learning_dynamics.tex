@@ -2,7 +2,7 @@
 \subsection{Do learners reach the equilibrium?}\label{sec:drl_dynamics}
 Section~\ref{sec:drl_game} shows that PPO can best-respond to fixed opponents. Whether a population of learners reaches the equilibrium is a different question. We study the simplest symmetric learning dynamics (experiment B4). All $N$ traders share a schedule $x^{(m)}$, starting from the stand-alone Almgren--Chriss schedule, that is, from traders who ignore the game. In round $m$, a PPO agent, warm-started from round $m-1$, learns a best response to $N-1$ opponents playing $x^{(m)}$, and the population moves part of the way towards it, $x^{(m+1)}=(1-\alpha)x^{(m)}+\alpha x^{\rm PPO}$, with $\alpha=0.5$. This is fictitious play with a learned best response. Training uses $3\times10^5$ steps in the first round and $1\times10^5$ in each later round. We measure the distance to the equilibrium by the exploitability $J(x^{(m)};x^{(m)})/J(\mathrm{BR};x^{(m)})-1$, the relative gain available to a trader who deviates optimally, and run the same dynamics with the exact best response as a reference.
 
-With $N=5$ the exploitability falls from 7.0\% at the start to 0.02\% after 8 rounds (mean over 1 seed), and the population schedule ends within 0.6 contracts of the Nash schedule (Table~\ref{tab:dynamics}, Figure~\ref{fig:dynamics}). The exact-best-response dynamics reach 0.00041\% in the same number of rounds. The learned dynamics track the exact ones in the first rounds and then level off, while the exact dynamics keep converging. Because each round moves only part of the way, errors of individual learned best responses are averaged, and the residual exploitability is smaller than the single best-response gaps of Table~\ref{tab:ppo_game}. In this game, then, a population of PPO learners moves from the naive schedule to an approximate equilibrium in a few rounds; the remaining distance is learning error, not a failure of the dynamics.
+With $N=5$ the exploitability falls from 7.0\% at the start to 0.01\% after 12 rounds (mean over 3 seeds), and the population schedule ends within 0.7 contracts of the Nash schedule (Table~\ref{tab:dynamics}, Figure~\ref{fig:dynamics}). The exact-best-response dynamics reach $4\times10^{-6}$\% in the same number of rounds. The same holds for $N\in\{2,10\}$: across all 9 runs the final exploitability is between 0.002\% and 0.016\% and the final schedule is within 0.9 contracts of the equilibrium, although with $N=10$ the starting exploitability is 22\%. The learned dynamics track the exact ones in the first rounds and then level off, while the exact dynamics keep converging. Because each round moves only part of the way, errors of individual learned best responses are averaged, and the residual exploitability is smaller than the single best-response gaps of Table~\ref{tab:ppo_game}. In this game, then, a population of PPO learners moves from the naive schedule to an approximate equilibrium in a few rounds; the remaining distance is learning error, not a failure of the dynamics.
 
 \begin{table}[t]
 \centering
@@ -13,7 +13,15 @@ With $N=5$ the exploitability falls from 7.0\% at the start to 0.02\% after 8 ro
 \toprule
 $N$ & Seed & Start & Round 2 & Final & $\sup|I-I^{\rm Nash}|$ & Exact BR \\
 \midrule
-5 & 0 & 7.04 & 0.380 & 0.018 & 0.63 & 0.00041 \\
+2 & 0 & 0.76 & 0.002 & 0.002 & 0.23 & 6.5e-08 \\
+2 & 1 & 0.76 & 0.005 & 0.005 & 0.38 & 6.5e-08 \\
+2 & 2 & 0.76 & 0.004 & 0.004 & 0.20 & 6.5e-08 \\
+5 & 0 & 7.04 & 0.380 & 0.010 & 0.73 & 3.5e-06 \\
+5 & 1 & 7.04 & 0.403 & 0.016 & 0.89 & 3.5e-06 \\
+5 & 2 & 7.04 & 0.516 & 0.009 & 0.42 & 3.5e-06 \\
+10 & 0 & 21.60 & 2.636 & 0.004 & 0.63 & 0.0008 \\
+10 & 1 & 21.60 & 2.541 & 0.012 & 0.80 & 0.0008 \\
+10 & 2 & 21.60 & 2.962 & 0.012 & 0.72 & 0.0008 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -24,3 +32,21 @@ $N$ & Seed & Start & Round 2 & Final & $\sup|I-I^{\rm Nash}|$ & Exact BR \\
 \caption{Experiment B4, $N=5$. Left: exploitability by round under PPO and exact best-response dynamics. Right: the population schedule after the last round, the Nash equilibrium and the starting Almgren--Chriss schedule.}
 \label{fig:dynamics}
 \end{figure}
+
+\paragraph{Robustness (experiment B5)} Table~\ref{tab:grid} repeats the best-response experiment against Nash opponents for $N\in\{2,5,10\}$ and $\gamma\in\{5\times10^{-7},1\times10^{-6},2\times10^{-6}\}$. In 7 of the 9 configurations PPO is within 0.86\% of the exact best response across all seeds, while ignoring the game costs up to 49\%. It fails in two configurations: $N=2$, $\gamma=5\times10^{-7}$, where PPO is 1.36\% from the best response against 0.22\% for ignoring the game; and $N=10$, $\gamma=2\times10^{-6}$, where PPO is 7.24\% from the best response against 49.15\% for ignoring the game. Both failures come from the action parametrisation, not from the game. The policy is Gaussian and its samples are clipped to $[0,1]$, so when the optimal fraction is close to a boundary the learned mean drifts onto it: with the strongest interaction the equilibrium sells 79\% of the order in the first step, and all three seeds learn to sell everything at once, which costs exactly the gap reported. With the weakest interaction, the error of the clipped policy exceeds what the game is worth. Replacing the clipped action by an unbounded one mapped to a fraction through a logistic function removes both failures: for $N=2$, $\gamma=5\times10^{-7}$ the gap falls to 0.01\% (at most 0.01\%, 3 seeds); for $N=10$, $\gamma=2\times10^{-6}$ the gap falls to 0.01\% (at most 0.01\%, 3 seeds). A benchmark with a known optimum makes such a design flaw visible; a backtest would have reported a plausible but suboptimal policy.
+
+\begin{table}[t]
+\centering
+\caption{Experiment B5: PPO's gap to the exact best response against Nash opponents (\%, mean over three seeds); in brackets, the gap of the Almgren--Chriss schedule.}
+\label{tab:grid}
+\small
+\begin{tabular}{rccc}
+\toprule
+$N$ & $\gamma=5\times10^{-7}$ & $\gamma=1\times10^{-6}$ & $\gamma=2\times10^{-6}$ \\
+\midrule
+2 & 1.36 (0.2) & 0.66 (0.8) & 0.23 (2.4) \\
+5 & 0.50 (2.3) & 0.17 (6.8) & 0.06 (17.3) \\
+10 & 0.15 (8.0) & 0.09 (20.0) & 7.24 (49.2) \\
+\bottomrule
+\end{tabular}
+\end{table}
