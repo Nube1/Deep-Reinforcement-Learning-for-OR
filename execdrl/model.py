@@ -6,10 +6,6 @@ Time is measured in units of the execution horizon, so T = 1.  The arrival
 price is normalised to P0 = 1, so an implementation shortfall of x price units
 on Q contracts equals x / Q * 1e4 basis points.  With the paper's parameters
 (eta = 2.5e-7, lambda = 0.05, sigma = 0.02) this gives kappa*T ~= 8.94.
-
-The original notebook mixed minutes (kappa*T ~= 268, i.e. instant liquidation)
-and years (kappa*T ~= 0.001, i.e. TWAP); every figure produced here uses the
-single convention above.
 """
 from dataclasses import dataclass, field
 
@@ -94,82 +90,6 @@ def power_impact_optimum(Q, c, p, lam, sigma, T=1.0, n=200):
                    options={"maxiter": 2000, "ftol": 1e-14})
     I = Q - np.concatenate([[0.0], np.cumsum(res.x)])
     return np.linspace(0, T, n + 1), I
-
-
-# ---------------------------------------------------------------------------
-# N-player linear-quadratic game
-#   J_i = int eta v_i^2 + (alpha/N) v_i sum_j v_j + lam_i sigma^2 I_i^2 dt
-# Open-loop Nash: Euler-Lagrange gives  M I'' = D I  with
-#   M = 2 eta Id + (alpha/N)(1 1^T + Id),  D = diag(2 lam_i sigma^2)
-# ---------------------------------------------------------------------------
-def nash_effective_eta(eta, alpha, N, scaled=True):
-    """Effective temporary impact in the symmetric Nash equilibrium.
-
-    scaled=True : cost term (alpha/N) v_i sum_j v_j  ->  eta + alpha (N+1) / (2N)
-    scaled=False: cost term  alpha    v_i sum_j v_j  ->  eta + alpha (N+1) / 2
-    """
-    a = alpha / N if scaled else alpha
-    return eta + a * (N + 1) / 2.0
-
-
-def nash_kappa(eta, alpha, lam, sigma, N, scaled=True):
-    return np.sqrt(lam * sigma ** 2 / nash_effective_eta(eta, alpha, N, scaled))
-
-
-def nash_trajectories(t, Q, eta, alpha, lams, sigma, T=1.0, scaled=True):
-    """Exact open-loop Nash trajectories for heterogeneous lam_i (and Q_i)."""
-    lams = np.asarray(lams, dtype=float)
-    N = len(lams)
-    Q = np.broadcast_to(np.asarray(Q, dtype=float), (N,))
-    a = alpha / N if scaled else alpha
-    M = 2 * eta * np.eye(N) + a * (np.ones((N, N)) + np.eye(N))
-    d = 2 * lams * sigma ** 2
-    # A = M^{-1} D is similar to the symmetric B = D^{1/2} M^{-1} D^{1/2}
-    Dh = np.sqrt(d)
-    B = Dh[:, None] * np.linalg.inv(M) * Dh[None, :]
-    mu, U = np.linalg.eigh(0.5 * (B + B.T))
-    V = U / Dh[:, None]
-    y0 = np.linalg.solve(V, Q)
-    k = np.sqrt(np.maximum(mu, 0))
-    Y = np.array([y0[j] * (np.sinh(k[j] * (T - t)) / np.sinh(k[j] * T) if k[j] > 1e-12
-                           else 1 - t / T) for j in range(N)])
-    return V @ Y  # shape (N, len(t))
-
-
-def best_response(t, Q, eta, alpha, lam, sigma, v_others_sum, N, scaled=True):
-    """Discrete best response of one agent to a fixed aggregate of the others.
-
-    Minimises sum[ eta x_k^2/dt + a x_k S_k + lam sigma^2 I_k^2 dt ] where
-    x_k is the amount sold in step k, S_k the others' aggregate amount / dt.
-    Exact quadratic programme with the terminal constraint I_n = 0.
-    """
-    n = len(t) - 1
-    dt = t[1] - t[0]
-    a = alpha / N if scaled else alpha
-    # decision: x in R^n, sum x = Q.  I_k = Q - sum_{m<k} x_m (k=0..n-1)
-    L = np.tril(np.ones((n, n)), -1)        # I = Q - L x
-    H = 2 * (eta / dt + a / dt) * np.eye(n) + 2 * lam * sigma ** 2 * dt * L.T @ L
-    g = a * v_others_sum - 2 * lam * sigma ** 2 * dt * Q * L.T @ np.ones(n)
-    # KKT
-    K = np.block([[H, np.ones((n, 1))], [np.ones((1, n)), np.zeros((1, 1))]])
-    rhs = np.concatenate([-g, [Q]])
-    x = np.linalg.solve(K, rhs)[:n]
-    return Q - np.concatenate([[0.0], np.cumsum(x)])
-
-
-# ---------------------------------------------------------------------------
-# Mean-field limit of the symmetric game
-#   mean inventory follows AC with eta + alpha/2,
-#   deviations from the mean follow AC with eta (alpha enters via the mean only)
-# ---------------------------------------------------------------------------
-def mfg_inventory(t, I0, eta, alpha, lam, sigma, T=1.0):
-    I0 = np.asarray(I0, dtype=float)
-    k_bar = np.sqrt(lam * sigma ** 2 / (eta + alpha / 2))
-    k_dev = np.sqrt(lam * sigma ** 2 / eta)
-    m0 = I0.mean()
-    mean = ac_inventory(t, 1.0, k_bar, T)
-    dev = ac_inventory(t, 1.0, k_dev, T)
-    return m0 * mean[None, :] + (I0 - m0)[:, None] * dev[None, :]
 
 
 # ---------------------------------------------------------------------------

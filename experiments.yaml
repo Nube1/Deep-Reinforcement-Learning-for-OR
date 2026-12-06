@@ -15,13 +15,14 @@ A2:
   paper: A
   title: Tails of execution risk in intraday futures (30-min windows, 5m and 1m bars)
   run: python scripts/backtest_bars.py --interval 5m && python scripts/backtest_bars.py --interval 1m
-  outputs: [results/backtest_summary_5m.json, results/backtest_summary_1m.json, results/backtest_windows_5m.csv, results/backtest_windows_1m.csv, figures/fig_backtest_5m.pdf]
-  needs: data/ (workflow "Fetch intraday futures bars")
+  outputs: [results/backtest_summary_5m.json, results/backtest_summary_1m.json, results/backtest_windows_5m.csv.gz, results/backtest_windows_1m.csv.gz, figures/fig_backtest_5m.pdf]
+  needs: raw bars in data/ (not redistributed; download with the workflow "Fetch intraday futures bars" or scripts/fetch_bars.py - Yahoo serves only the last 60 days, so a rerun uses a newer sample)
   where: local
 A3:
   paper: A
   title: Impact calibrated to the square-root law; TWAP, VWAP, linearised AC, adaptive AC, |v|^{3/2} optimum
   run: python scripts/impact_calibration.py
+  needs: raw bars in data/ (as A2)
   outputs: [results/impact_calibration.json, results/impact_calibration.csv, figures/fig_impact_calibration.pdf]
   where: local
 A4:
@@ -29,7 +30,7 @@ A4:
   title: Tails by execution horizon (15/30/60 min) against Heston and rough-volatility predictions
   run: python scripts/backtest_bars.py --interval 5m --window-min 15 && python scripts/backtest_bars.py --interval 5m --window-min 60 && python scripts/paperA_robustness.py
   outputs: [results/paperA_robustness.json, figures/fig_paperA_robustness.pdf]
-  needs: [A2]
+  needs: raw bars in data/ for the 15/60-minute backtests; scripts/paperA_robustness.py alone runs from the committed results
   where: local
 A5:
   paper: A

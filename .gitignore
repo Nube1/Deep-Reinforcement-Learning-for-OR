@@ -8,3 +8,9 @@ papers/*/*.blg
 papers/*/*.out
 papers/*/*.spl
 papers/*/*.pdf
+
+# raw market data is not redistributed (fetch with the workflows / scripts)
+data/
+dkdata/
+raw/
+.pytest_cache/

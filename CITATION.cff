@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it and the relevant paper."
+title: "Optimal execution: tail risk, execution games and reinforcement-learning benchmarks (code and results)"
+type: software
+license: MIT
+repository-code: "https://github.com/Nube1/Deep-Reinforcement-Learning-for-OR"
+version: "1.0.0"
+date-released: "2026-12-06"
+authors:
+  - family-names: Mahomane
+    given-names: R. R. M.
+  - family-names: Nuugulu
+    given-names: S. M.
+    email: snuugulu@unam.na
+  - family-names: Mahlangu
+    given-names: J.
+references:
+  - type: article
+    title: "Fat Tails in the Cost of Optimal Execution: Stochastic Volatility, Tail Risk and Intraday Evidence"
+    authors:
+      - family-names: Mahomane
+        given-names: R. R. M.
+      - family-names: Nuugulu
+        given-names: S. M.
+      - family-names: Mahlangu
+        given-names: J.
+    year: 2026
+    notes: "Working paper (Paper A)"
+  - type: article
+    title: "Execution Games with Permanent Price Impact: Explicit Equilibria, Mean-Field Limit and Benchmarks for Reinforcement Learning"
+    authors:
+      - family-names: Mahomane
+        given-names: R. R. M.
+      - family-names: Nuugulu
+        given-names: S. M.
+      - family-names: Mahlangu
+        given-names: J.
+    year: 2026
+    notes: "Working paper (Paper B)"

@@ -241,7 +241,7 @@ for e, dd in pool["diff"].items():
 
 os.makedirs(args.out, exist_ok=True)
 os.makedirs(args.fig, exist_ok=True)
-pd.DataFrame(rows).to_csv(os.path.join(args.out, f"backtest_windows_{args.interval}{SUFFIX}.csv"), index=False)
+pd.DataFrame(rows).to_csv(os.path.join(args.out, f"backtest_windows_{args.interval}{SUFFIX}.csv.gz"), index=False)
 summary["window_min"] = WIN
 with open(os.path.join(args.out, f"backtest_summary_{args.interval}{SUFFIX}.json"), "w") as f:
     json.dump(summary, f, indent=2)
