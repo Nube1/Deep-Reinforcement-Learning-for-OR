@@ -1,0 +1,281 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,longtable}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thesection}{S\arabic{section}}
+\begin{document}
+\begin{center}
+{\Large\bfseries Supplementary material}\\[4pt]
+{\large Fat Tails in the Cost of Optimal Execution: Stochastic Volatility, Tail Risk and Intraday Evidence}
+\end{center}
+\noindent This supplement reports additional tables and figures. Every number is produced by the code accompanying the paper; experiment identifiers refer to its registry of experiments. Section, equation and table references without the prefix S refer to the main paper.
+
+\section{Sample and results by contract (experiment A2)}
+
+\begin{table}[htbp]
+\centering
+\caption{Yahoo Finance sample by contract and bar size, 30-minute windows. $\bar\sigma$: average 30-minute volatility on the estimation half (bps). Excess kurtosis of the Almgren--Chriss price-risk term with 95\% bootstrap intervals, scaled by long-run, ex-ante and realized volatility.}\label{tab:s_contracts}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llllrrrccc}
+\toprule
+Contract & Bars & First & Last & Days & Windows & $\bar\sigma$ & Long-run & Ex-ante & Realized \\
+\midrule
+CL & 5m & 2026-09-25 & 2026-12-04 & 49 & 588 & 48.2 & 9.66 [1.24, 18.03] & 3.32 [1.16, 5.78] & -0.77 [-0.91, -0.63] \\
+ES & 5m & 2026-09-25 & 2026-12-04 & 49 & 588 & 13.4 & 4.48 [2.41, 6.48] & 4.74 [2.05, 7.21] & -0.79 [-0.93, -0.63] \\
+GC & 5m & 2026-09-25 & 2026-12-04 & 49 & 588 & 18.0 & 5.31 [2.99, 7.54] & 7.49 [3.26, 10.52] & -0.85 [-0.98, -0.69] \\
+NQ & 5m & 2026-09-25 & 2026-12-04 & 49 & 588 & 19.8 & 3.24 [1.84, 4.55] & 3.99 [1.72, 6.19] & -0.87 [-1.01, -0.73] \\
+RTY & 5m & 2026-09-25 & 2026-12-04 & 49 & 588 & 19.0 & 3.40 [1.52, 5.22] & 6.15 [2.02, 11.23] & -0.70 [-0.84, -0.53] \\
+YM & 5m & 2026-09-25 & 2026-12-04 & 49 & 588 & 13.6 & 3.93 [1.86, 5.82] & 4.04 [1.92, 6.39] & -0.71 [-0.86, -0.55] \\
+\midrule
+CL & 1m & 2026-11-09 & 2026-12-04 & 18 & 216 & 42.8 & 1.91 [0.30, 3.57] & 1.50 [0.31, 2.74] & -0.29 [-0.64, 0.07] \\
+ES & 1m & 2026-11-09 & 2026-12-04 & 18 & 216 & 26.2 & 2.90 [0.62, 4.74] & 6.91 [1.21, 10.94] & -0.62 [-0.90, -0.32] \\
+GC & 1m & 2026-11-09 & 2026-12-04 & 18 & 216 & 18.9 & 4.51 [2.35, 6.49] & 8.20 [1.55, 12.52] & -0.51 [-0.81, -0.14] \\
+NQ & 1m & 2026-11-09 & 2026-12-04 & 18 & 216 & 39.4 & 1.94 [0.69, 3.21] & 3.89 [1.52, 5.95] & -0.64 [-0.90, -0.32] \\
+RTY & 1m & 2026-11-09 & 2026-12-04 & 18 & 216 & 26.0 & 3.44 [0.58, 5.63] & 5.62 [1.30, 9.77] & -0.29 [-0.64, 0.11] \\
+YM & 1m & 2026-11-09 & 2026-12-04 & 18 & 216 & 20.6 & 3.45 [0.87, 5.57] & 7.06 [0.83, 10.83] & -0.66 [-0.94, -0.35] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Out-of-sample shortfall differences relative to static Almgren--Chriss under assumed linear impact $\eta$ (bps; paired $t$-test $p$-values in brackets), pooled over contracts.}\label{tab:s_linear}
+\small
+\begin{tabular}{llccr}
+\toprule
+Bars & $\eta$ & TWAP $-$ AC & AC-adaptive $-$ AC & Windows \\
+\midrule
+5m & $2.5\times10^{-8}$ & +0.560 (0.007) & -0.336 (0.001) & 1800 \\
+5m & $2.5\times10^{-7}$ & +0.089 (0.184) & -0.058 (0.363) & 1800 \\
+5m & $2.5\times10^{-6}$ & +0.009 (0.303) & -0.003 (0.823) & 1800 \\
+1m & $2.5\times10^{-8}$ & -0.246 (0.548) & +0.103 (0.403) & 648 \\
+1m & $2.5\times10^{-7}$ & -0.077 (0.511) & +0.128 (0.093) & 648 \\
+1m & $2.5\times10^{-6}$ & -0.010 (0.504) & +0.024 (0.079) & 648 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tail diagnostics, 5-minute bars: the 1\% most extreme windows carry 65\% of the fourth moment; their realized variance is a median 6.9 times its ex-ante estimate (maximum 29); without them the ex-ante-scaled excess kurtosis is 1.79. The ratio of $\mathrm{CVaR}_\alpha$ to that of a variance-matched Gaussian is 1.25 at $\alpha=0.95$, 1.54 at $\alpha=0.99$, 1.64 at $\alpha=0.995$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_backtest_1m}
+\caption{Experiment A2 with 1-minute bars: Q--Q plot of the pooled price-risk term and excess kurtosis by contract.}\label{fig:s_1m}
+\end{figure}
+
+\section{Horizon, time of day and jumps (experiments A4--A6)}
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment A4 by contract: excess kurtosis for 15- and 60-minute windows (5-minute bars).}\label{tab:s_horizon}
+\small
+\begin{tabular}{llrcc}
+\toprule
+$h$ (min) & Contract & Windows & Long-run & Ex-ante \\
+\midrule
+15 & CL & 1176 & 8.20 [3.91, 11.72] & 6.39 [2.65, 10.13] \\
+15 & ES & 1176 & 4.69 [3.34, 6.03] & 4.11 [1.92, 6.65] \\
+15 & GC & 1176 & 6.03 [3.33, 8.59] & 7.19 [3.82, 10.15] \\
+15 & NQ & 1176 & 3.46 [2.48, 4.25] & 4.20 [1.72, 6.71] \\
+15 & RTY & 1176 & 3.72 [2.04, 5.90] & 4.11 [2.61, 5.68] \\
+15 & YM & 1176 & 4.08 [2.71, 5.36] & 3.50 [2.21, 4.80] \\
+\midrule
+60 & CL & 294 & 2.00 [0.85, 3.00] & 1.69 [0.82, 2.48] \\
+60 & ES & 294 & 5.96 [2.77, 8.44] & 2.95 [1.57, 4.40] \\
+60 & GC & 294 & 4.89 [2.40, 6.98] & 6.23 [2.56, 8.48] \\
+60 & NQ & 294 & 4.28 [2.43, 6.15] & 2.81 [1.84, 3.79] \\
+60 & RTY & 294 & 3.31 [1.10, 5.42] & 3.26 [1.36, 5.43] \\
+60 & YM & 294 & 4.80 [1.60, 7.19] & 2.45 [0.99, 3.71] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment A5: excess kurtosis by window start (New York time, 30-minute windows, 5-minute bars, all contracts), and the median ratio of realized to ex-ante variance.}\label{tab:s_tod}
+\small
+\begin{tabular}{lrccr}
+\toprule
+Start & Windows & Ex-ante & Long-run & Realized/ex-ante \\
+\midrule
+10:00 & 294 & 0.31 [-0.15, 0.81] & 0.43 [-0.09, 0.98] & 2.04 \\
+10:30 & 294 & 4.06 [1.00, 6.33] & 3.10 [0.92, 4.72] & 1.34 \\
+11:00 & 294 & 0.68 [0.04, 1.30] & 1.21 [0.26, 2.10] & 0.97 \\
+11:30 & 294 & 3.60 [0.77, 6.41] & 4.77 [2.08, 7.34] & 0.70 \\
+12:00 & 294 & 0.84 [-0.00, 1.70] & 5.67 [2.91, 8.40] & 0.54 \\
+12:30 & 294 & 1.57 [0.53, 2.70] & 4.49 [1.01, 6.60] & 0.46 \\
+13:00 & 294 & 2.33 [0.52, 4.31] & 2.15 [0.95, 3.13] & 0.39 \\
+13:30 & 294 & -0.50 [-0.83, -0.15] & 0.36 [-0.14, 0.86] & 0.33 \\
+14:00 & 294 & 2.72 [0.26, 5.33] & 3.23 [1.49, 4.97] & 0.37 \\
+14:30 & 294 & 7.66 [2.90, 10.81] & 4.22 [2.00, 6.14] & 0.29 \\
+15:00 & 294 & 3.20 [1.24, 4.83] & 9.00 [4.53, 12.18] & 0.30 \\
+15:30 & 294 & 1.43 [0.20, 2.63] & 1.15 [0.45, 1.81] & 0.43 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment A6 by contract (1-minute bars): share of 30-minute windows with a jump detected by the Huang--Tauchen ratio test at the 1\% level, and jump share of total realized variance.}\label{tab:s_jumps}
+\small
+\begin{tabular}{lrr}
+\toprule
+Contract & Windows with jump (\%) & Jump variance (\%) \\
+\midrule
+CL & 8.3 & 2.9 \\
+ES & 5.6 & 4.1 \\
+GC & 4.6 & 2.5 \\
+NQ & 3.7 & 3.2 \\
+RTY & 3.2 & 1.5 \\
+YM & 3.2 & 3.1 \\
+\midrule
+Pooled & 4.8 & 2.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Rough volatility (RFSV, $V_0$ fixed) fitted to the 30-minute ex-ante excess kurtosis: fitted $\nu$ (time in years) and implied excess kurtosis by horizon.}\label{tab:s_rough}
+\small
+\begin{tabular}{rrrrr}
+\toprule
+$H$ & $\nu$ & 15 min & 30 min & 60 min \\
+\midrule
+0.05 & 2.36 & 4.86 & 5.44 & 6.12 \\
+0.1 & 3.81 & 4.33 & 5.44 & 6.96 \\
+0.2 & 9.64 & 3.40 & 5.44 & 9.50 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_backtest_5m_w15}
+\caption{Experiment A4, 15-minute windows.}\label{fig:s_w15}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_backtest_5m_w60}
+\caption{Experiment A4, 60-minute windows.}\label{fig:s_w60}
+\end{figure}
+
+\section{Long sample (experiment A7)}
+
+\begin{table}[htbp]
+\centering
+\caption{Long sample (Dukascopy quotes, 2019--2025) by contract and bar size.}\label{tab:s_long}
+\scriptsize
+\begin{tabular}{llrrrccc}
+\toprule
+Contract & Bars & Days & Windows & $\bar\sigma$ & Long-run & Ex-ante & Realized \\
+\midrule
+CL & 5m & 1737 & 20844 & 90.0 & 283.7 [59.4, 512.6] & 10.7 [5.4, 17.9] & -0.77 [-0.79, -0.74] \\
+ES & 5m & 1742 & 20904 & 27.0 & 16.4 [11.2, 22.9] & 11.5 [7.0, 16.5] & -0.76 [-0.79, -0.74] \\
+GC & 5m & 1750 & 21000 & 16.5 & 11.9 [9.6, 14.5] & 19.1 [13.2, 25.0] & -0.77 [-0.79, -0.74] \\
+NQ & 5m & 1743 & 20916 & 32.2 & 10.6 [6.8, 16.4] & 9.7 [5.7, 15.6] & -0.74 [-0.77, -0.72] \\
+YM & 5m & 1742 & 20904 & 25.9 & 16.8 [11.3, 23.5] & 8.5 [5.3, 12.3] & -0.77 [-0.80, -0.75] \\
+\midrule
+CL & 1m & 1726 & 20712 & 84.2 & 191.3 [44.5, 315.3] & 14.0 [7.8, 22.2] & -0.21 [-0.26, -0.17] \\
+ES & 1m & 1727 & 20724 & 27.8 & 14.4 [11.7, 17.2] & 10.6 [6.4, 15.4] & -0.28 [-0.33, -0.24] \\
+GC & 1m & 1750 & 21000 & 17.1 & 13.6 [10.9, 16.4] & 23.9 [16.3, 31.5] & -0.33 [-0.38, -0.29] \\
+NQ & 1m & 1744 & 20928 & 32.5 & 9.4 [7.8, 11.2] & 6.6 [4.9, 8.3] & -0.27 [-0.32, -0.23] \\
+YM & 1m & 1743 & 20916 & 26.7 & 14.7 [11.9, 17.5] & 8.3 [5.4, 11.5] & -0.27 [-0.32, -0.22] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Long sample, 1-minute bars: excess kurtosis by calendar year and robustness to the March--May 2020 crisis and to crude oil.}\label{tab:s_years}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Period & Windows & Long-run & Ex-ante & Realized \\
+\midrule
+2019 & 14556 & 21.4 & 15.1 & -0.25 \\
+2020 & 14943 & 17.4 & 5.9 & -0.29 \\
+2021 & 15060 & 14.1 & 10.9 & -0.22 \\
+2022 & 15000 & 7.4 & 11.8 & -0.17 \\
+2023 & 14892 & 15.0 & 17.9 & -0.09 \\
+2024 & 14916 & 14.1 & 9.8 & -0.18 \\
+2025 & 14868 & 18.4 & 11.8 & -0.15 \\
+\midrule
+All & 104235 & 20.0 & 12.2 & -0.19 \\
+Without Mar--May 2020 & 100512 & 14.4 & 12.2 & -0.18 \\
+Without crude oil & 83523 & 13.5 & 11.3 & -0.29 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{long/fig_backtest_5m}
+\caption{Long sample, 5-minute bars.}\label{fig:s_long5}
+\end{figure}
+
+\section{Calibrated impact (experiment A3)}
+
+\begin{table}[htbp]
+\centering
+\caption{Out-of-sample mean--variance objective relative to TWAP (\%), pooled over contracts, for every impact constant $Y$, risk level $\kappa T$ and participation rate $\phi$.}\label{tab:s_impact_all}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+$Y$ & $\kappa T$ & Schedule & $\phi=1\%$ & $\phi=5\%$ & $\phi=10\%$ \\
+\midrule
+0.5 & 1 & VWAP & -6.5 & -6.0 & -5.9 \\
+0.5 & 1 & AC linear & -5.2 & -5.0 & -4.9 \\
+0.5 & 1 & AC adaptive & -9.6 & -9.6 & -9.4 \\
+0.5 & 1 & Concave opt. & -11.4 & -10.5 & -10.1 \\
+\midrule
+0.5 & 3 & VWAP & -8.1 & -8.3 & -8.4 \\
+0.5 & 3 & AC linear & -44.0 & -44.5 & -44.1 \\
+0.5 & 3 & AC adaptive & -55.9 & -55.4 & -53.7 \\
+0.5 & 3 & Concave opt. & -58.5 & -57.6 & -56.2 \\
+\midrule
+1 & 1 & VWAP & -6.1 & -5.9 & -5.9 \\
+1 & 1 & AC linear & -5.0 & -4.8 & -4.6 \\
+1 & 1 & AC adaptive & -9.6 & -9.1 & -8.6 \\
+1 & 1 & Concave opt. & -10.6 & -9.7 & -9.3 \\
+\midrule
+1 & 3 & VWAP & -8.2 & -8.6 & -9.0 \\
+1 & 3 & AC linear & -44.6 & -42.9 & -40.2 \\
+1 & 3 & AC adaptive & -55.7 & -50.1 & -42.8 \\
+1 & 3 & Concave opt. & -57.9 & -53.4 & -47.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Calibrated impact by contract ($Y=1$, $\phi=5\%$): ex-ante TWAP cost $\hat c$ (bps) and, for each schedule, mean / standard deviation of the shortfall (bps) in the evaluation half.}\label{tab:s_impact_contract}
+\scriptsize
+\begin{tabular}{lrrccccc}
+\toprule
+Contract & $\kappa T$ & $\hat c$ & TWAP & VWAP & AC lin. & AC adapt. & Concave \\
+\midrule
+CL & 1 & 11.5 & 14.23 / 24.0 & 13.79 / 23.0 & 14.24 / 22.4 & 14.33 / 21.7 & 14.51 / 20.1 \\
+CL & 3 & 11.5 & 14.23 / 24.0 & 13.79 / 23.0 & 16.15 / 16.0 & 16.60 / 15.5 & 19.47 / 12.6 \\
+ES & 1 & 3.1 & 8.85 / 14.1 & 8.48 / 13.7 & 8.73 / 13.0 & 9.02 / 11.0 & 8.67 / 11.7 \\
+ES & 3 & 3.1 & 8.85 / 14.1 & 8.48 / 13.7 & 9.04 / 9.1 & 10.65 / 7.8 & 10.11 / 6.8 \\
+GC & 1 & 4.0 & 7.06 / 14.1 & 6.82 / 12.9 & 6.95 / 13.1 & 7.20 / 11.2 & 6.90 / 11.7 \\
+GC & 3 & 4.0 & 7.06 / 14.1 & 6.82 / 12.9 & 7.25 / 8.8 & 8.34 / 6.4 & 8.27 / 5.8 \\
+NQ & 1 & 4.7 & 12.76 / 20.5 & 12.33 / 19.7 & 12.54 / 19.0 & 12.79 / 15.5 & 12.40 / 16.9 \\
+NQ & 3 & 4.7 & 12.76 / 20.5 & 12.33 / 19.7 & 12.76 / 12.7 & 14.91 / 9.1 & 14.05 / 8.7 \\
+RTY & 1 & 4.1 & 8.11 / 15.2 & 7.53 / 14.3 & 8.08 / 14.1 & 8.26 / 13.1 & 8.15 / 12.8 \\
+RTY & 3 & 4.1 & 8.11 / 15.2 & 7.53 / 14.3 & 8.82 / 10.2 & 9.93 / 9.3 & 10.24 / 8.2 \\
+YM & 1 & 3.0 & 6.14 / 11.7 & 5.85 / 11.0 & 6.06 / 10.9 & 6.15 / 9.7 & 6.05 / 9.7 \\
+YM & 3 & 3.0 & 6.14 / 11.7 & 5.85 / 11.0 & 6.39 / 7.6 & 7.19 / 6.0 & 7.29 / 5.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Replication}
+Experiments: A1 (Section 4), A2 (Section 5), A3 (Section 5.1), A4--A6 (Section 5.3), A7 (Section 5.2). The tables of this supplement are written by the script that generates it from the committed results; A1 and A4--A6 rerun in minutes from the committed per-window statistics. A2 and A3 need raw intraday bars, which are not redistributed; a rerun downloads a newer sample. A7 runs on a build server from public Dukascopy quotes.
+
+\end{document}

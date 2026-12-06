@@ -4,9 +4,10 @@
 #   make paperA / make paperB    regenerate the generated sections and fast results
 #   make paperA-full             rerun A2-A4 as well (needs raw bars in data/, see README)
 #   make test                    run the tests
+#   make supp                    build the anonymous supplementary material of both papers (after pdfA, pdfB)
 PY ?= python3
 
-.PHONY: list test paperA paperA-full paperB pdfA pdfB
+.PHONY: list test paperA paperA-full paperB pdfA pdfB supp
 
 list:
 	$(PY) scripts/run_experiment.py
@@ -37,6 +38,12 @@ paperB:
 	$(PY) scripts/run_experiment.py B6
 	$(PY) scripts/run_experiment.py B7
 	$(PY) scripts/make_paperB_learning_section.py papers/B
+
+supp:
+	$(PY) scripts/make_supplements.py
+	mkdir -p papers/A/figures/long papers/B/figures/long && cp figures/*.pdf papers/A/figures/ && cp figures/*.pdf papers/B/figures/ && cp figures/long/*.pdf papers/A/figures/long/ && cp figures/long/*.pdf papers/B/figures/long/
+	cd papers/A && pdflatex -interaction=nonstopmode supplement && pdflatex -interaction=nonstopmode supplement
+	cd papers/B && pdflatex -interaction=nonstopmode supplement && pdflatex -interaction=nonstopmode supplement
 
 pdfB:
 	mkdir -p papers/B/figures && cp figures/*.pdf papers/B/figures/
