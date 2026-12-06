@@ -4,6 +4,15 @@ Code for *Optimal Trade Execution with Stochastic Volatility and Strategic Inter
 
 Every figure and number in the paper is produced by the scripts below. Nothing is typed in by hand, and no market data are used.
 
+## Two papers
+
+The code supports two companion papers:
+
+| Paper | Scripts |
+|---|---|
+| **A. Fat tails in the cost of optimal execution** (theory of the shortfall distribution, intraday evidence, calibrated impact) | `make_figures.py` (AC, kurtosis, CVaR, rough vol, power impact), `fetch_bars.py`, `backtest_bars.py`, `impact_calibration.py`, `make_market_section.py <dir> A`, long-history workflow |
+| **B. Execution games with permanent price impact** (Nash equilibrium, mean-field limit, RL benchmarks) | `make_figures.py` (game, heterogeneous Nash, MFG), `train_ppo.py`, `make_ppo_figures.py`, `train_ppo_game.py` |
+
 ## Reproduce
 
 ```bash
@@ -25,6 +34,8 @@ Outputs go to `figures/` (PNG and PDF) and `results/` (JSON summaries, evaluatio
 `python scripts/impact_calibration.py` calibrates impact to the square-root law (cost ≈ Y·σ_D·√(Q/V_D)) from each contract's own daily volatility, daily volume and intraday volume profile. It then compares TWAP, linearised AC, adaptive AC and the optimum under |v|^{3/2} cost out of sample.
 
 **Long history.** The *Long-history backtest (Dukascopy)* workflow (Actions → Run workflow) downloads 1-minute quotes for 2019–2025 for five markets with `dukascopy-node`. It converts them with `scripts/convert_dukascopy.py`, runs the backtest on the runner and commits only `results/long/` and `figures/long/`; raw prices are not committed. Dukascopy volume is tick volume, so this sample is used for the tail analysis only. `python scripts/make_market_section.py <paper_dir>` then rewrites the paper's market-data section from the results.
+
+`python scripts/train_ppo_game.py` trains PPO as a best-responder in the permanent-impact game, against opponents who play the Nash equilibrium or Almgren–Chriss, and compares it with the exact best response.
 
 ## Layout
 

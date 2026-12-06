@@ -4,7 +4,7 @@ Uses 5-minute bars as the main sample and 1-minute bars, if present, as a
 robustness check.  Produces in the given directory:
   market_macros.tex   - macros used in the abstract and conclusion
   market_section.tex  - the section, with table and figure
-Usage:  python scripts/make_market_section.py path/to/paper_dir
+Usage:  python scripts/make_market_section.py path/to/paper_dir [A]   (A: tail-risk paper, no learning section)
 """
 import json
 import os
@@ -233,7 +233,7 @@ Paper's linear $\\eta$ & & & & \\multicolumn{{{len(phis)}}}{{c}}{{{lin:.2f} (any
 \\end{{figure}}
 """
     macros += ("\\newcommand{\\marketimpact}{Calibrating impact to the square-root law with each contract's own volume and volatility gives TWAP costs of "
-               f"{min(c_mid):.0f}--{max(c_mid):.0f} basis points at {100*pm:g}\\% participation, an order of magnitude above the linear impact assumed in the simulations"
+               f"{min(c_mid):.0f}--{max(c_mid):.0f} basis points at {100*pm:g}\\% participation, an order of magnitude above the linear impact coefficients common in simulation studies"
                + (", and under this impact the schedule that is optimal for concave costs beats the linearised Almgren--Chriss rule out of sample." if pow_best and lin_worst else ".")
                + "}\n")
 else:
@@ -275,6 +275,13 @@ Pooled & & {LP['n_windows']} & {ci(lku)} & {ci(lke)} & {ci(lkp)} \\\\
 """
 section += long_txt
 
+# Paper A (tail-risk paper) has no learning section: point the simulation references at Section 2.
+if len(sys.argv) > 2 and sys.argv[2] == "A":
+    for a_, b_ in [("Sections~\\ref{sec:control}--\\ref{sec:drl}", "Section~\\ref{sec:control}"),
+                   ("used in Section~\\ref{sec:drl} and in Table", "used for illustration in Section~\\ref{sec:control} and in Table"),
+                   ("linear coefficient of Section~\\ref{sec:drl}", "linear coefficient of Section~\\ref{sec:control}")]:
+        section = section.replace(a_, b_)
+    assert "sec:drl" not in section, "unhandled reference to sec:drl"
 open(f"{out}/market_macros.tex", "w").write(macros)
 open(f"{out}/market_section.tex", "w").write(section)
 print(macros)
