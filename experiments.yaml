@@ -82,3 +82,16 @@ B5:
   run: python scripts/train_ppo_game.py --scenarios nash --N <N> --gamma <g> --tag _N<N>_g<g>
   outputs: [results/ppo_game_N*_g*.json]
   where: ci
+B6:
+  paper: B
+  title: Game checks and sensitivity - Phi_12 conditioning, 'sell faster' check, cost of competition vs kappa*T, cost under mean-field scaling
+  run: python scripts/paperB_extras.py
+  outputs: [results/paperB_extras.json]
+  where: local
+B7:
+  paper: B
+  title: Exact optimum of the single-agent Heston MDP (1-D Riccati recursion) against PPO, adaptive AC, AC, TWAP
+  run: python scripts/heston_dp.py
+  outputs: [results/heston_dp.json]
+  needs: [B2]
+  where: local

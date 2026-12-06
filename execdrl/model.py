@@ -362,3 +362,34 @@ def perm_mfg(t, I0, eta, gamma_tilde, lam, sigma, T=1.0):
     dev = ac_inventory(t, 1.0, np.sqrt(lam * sigma ** 2 / eta), T)
     m0 = I0.mean()
     return m0 * m[None, :] + (I0 - m0)[:, None] * dev[None, :]
+
+
+def perm_nash_general_fd(t, Q, eta, gamma, lams, sigma, T=1.0, M=4000):
+    """Heterogeneous equilibrium by second-order finite differences of the
+    Euler-Lagrange system  2 eta I'' + gamma (11^T - Id) I' = diag(2 lam sigma^2) I,
+    I(0) = Q, I(T) = 0 (sparse solve).  Unlike perm_nash_general (matrix exponential),
+    it stays well conditioned when gamma*N*T/eta is large.  Returns (N, len(t))."""
+    import scipy.sparse as sp
+    import scipy.sparse.linalg as spla
+    lams = np.asarray(lams, dtype=float)
+    N = len(lams)
+    Q = np.broadcast_to(np.asarray(Q, dtype=float), (N,)).copy()
+    h = T / M
+    G = gamma * (np.ones((N, N)) - np.eye(N))
+    A0 = 2 * eta / h ** 2 * np.eye(N)
+    Am = A0 - G / (2 * h)          # coefficient of I_{k-1}
+    Ap = A0 + G / (2 * h)          # coefficient of I_{k+1}
+    Ac = -2 * A0 - np.diag(2 * lams * sigma ** 2)
+    K = M - 1                      # interior nodes 1..M-1
+    blocks = sp.block_diag([sp.csr_matrix(Ac)] * K, format="lil")
+    for k in range(K):
+        if k > 0:
+            blocks[k * N:(k + 1) * N, (k - 1) * N:k * N] = Am
+        if k < K - 1:
+            blocks[k * N:(k + 1) * N, (k + 1) * N:(k + 2) * N] = Ap
+    rhs = np.zeros(K * N)
+    rhs[:N] = -Am @ Q              # boundary I_0 = Q ; I_M = 0 contributes nothing
+    sol = spla.spsolve(blocks.tocsc(), rhs).reshape(K, N)
+    grid = np.linspace(0, T, M + 1)
+    full = np.vstack([Q, sol, np.zeros(N)])
+    return np.array([np.interp(t, grid, full[:, i]) for i in range(N)])
