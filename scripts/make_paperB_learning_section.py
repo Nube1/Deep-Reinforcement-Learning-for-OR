@@ -112,7 +112,7 @@ if grid:
             sgaps = {k: [list(r.values())[0]["gap_to_br_pct"] for r in v] for k, v in sig.items()}
             bad_txt += (" Replacing the clipped action by an unbounded one mapped to a fraction through a logistic function removes both failures: "
                         + "; ".join(f"for {cell(k)} the gap falls to {np.mean(g):.2f}\\% (at most {np.max(g):.2f}\\%, {len(g)} seed{'s' if len(g) > 1 else ''})" for k, g in sorted(sgaps.items()))
-                        + ". A benchmark with a known optimum makes such a design flaw visible; a backtest would have reported a plausible but suboptimal policy.")
+                        + ". Without the exact best response for comparison, the block-sale policy would have looked reasonable: it is far better than ignoring the game.")
     tex += f"""
 \\paragraph{{Robustness (experiment B5)}} Table~\\ref{{tab:grid}} repeats the best-response experiment against Nash opponents for $N\\in\\{{{','.join(map(str, Ns))}\\}}$ and $\\gamma\\in\\{{{','.join(gtex(g) for g in gs)}\\}}$. In {len(good)} of the {len(grid)} configurations PPO is within {max(v['ppo_gap_max_pct'] for v in good.values()):.2f}\\% of the exact best response across all seeds, while ignoring the game costs up to {max(v['ac_gap_pct'] for v in grid.values()):.0f}\\%.{bad_txt}
 
