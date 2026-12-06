@@ -5,8 +5,8 @@ Target: *SIAM Journal on Financial Mathematics* (alternative: *Mathematics and F
 | Section | Content | Experiment |
 |---|---|---|
 | 2 | Single-agent control problem, time consistency, discrete MDP | – |
-| 3 | Nash equilibrium (Thm), cost of competition (Prop), heterogeneous λ, mean-field limit (Thm) | B1 |
-| 4.1 | PPO in the single-agent problem under Heston volatility | B2 |
+| 3 | Nash equilibrium (Thm), cost of competition and faster selling (Prop), heterogeneous λ existence/uniqueness (Thm), mean-field limit (Thm) | B1, B6 |
+| 4.1 | PPO in the single-agent problem under Heston volatility; exact optimum by DP | B2, B7 |
 | 4.2 | PPO as a best-responder in the game | B3 |
 | 4.3 | Learning dynamics: PPO fictitious play towards the equilibrium | B4 |
 | 4.3 | Robustness over N and γ | B5 |

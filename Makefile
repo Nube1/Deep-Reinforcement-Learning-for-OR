@@ -24,6 +24,8 @@ paperB:
 	$(PY) scripts/run_experiment.py B1
 	$(PY) scripts/run_experiment.py B3
 	$(PY) scripts/run_experiment.py B4
+	$(PY) scripts/run_experiment.py B6
+	$(PY) scripts/run_experiment.py B7
 	$(PY) scripts/make_paperB_learning_section.py papers/B
 
 pdfB:
