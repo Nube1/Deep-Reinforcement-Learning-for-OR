@@ -1,0 +1,252 @@
+\documentclass[preprint,authoryear]{elsarticle}
+\usepackage[utf8]{inputenc}
+\usepackage[top=3cm,bottom=3cm,left=2.8cm,right=2.8cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{hyperref}
+\graphicspath{{figures/}}
+
+\makeatletter
+\def\ps@pprintTitle{\let\@oddhead\@empty\let\@evenhead\@empty\let\@oddfoot\@empty\let\@evenfoot\@empty}
+\makeatother
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\CVaR}{\operatorname{CVaR}}
+\newcommand{\IS}{\mathrm{IS}}
+
+\bibliographystyle{elsarticle-harv}
+\input{market_macros}
+
+\begin{document}
+\begin{frontmatter}
+\title{Fat Tails in the Cost of Optimal Execution: Stochastic Volatility, Tail Risk and Intraday Evidence}
+
+\author[wits]{R.~R.~M.~Mahomane}
+\author[unam]{S.~M.~Nuugulu\corref{cor}}\ead{snuugulu@unam.na}
+\author[wits]{J.~Mahlangu}
+\cortext[cor]{Corresponding author}
+\address[wits]{School of Pathology, Division of Molecular Medicine and Haematology, Faculty of Health Sciences, University of the Witwatersrand, 1 Jan Smuts Avenue, Braamfontein, Johannesburg 2000, South Africa}
+\address[unam]{Department of Computing, Mathematical \& Statistical Science, University of Namibia, Windhoek 13301, Namibia}
+
+\begin{abstract}
+Execution algorithms are designed and assessed by the mean and variance of the implementation shortfall, but the losses that matter for risk management sit in its tail. We study the distribution of the shortfall of a deterministic liquidation schedule such as the Almgren--Chriss solution. Under Heston stochastic volatility the shortfall is a normal variance mixture, and we give its excess kurtosis in closed form. The formula separates two sources of fat tails. Variation of volatility within a 30-minute execution window contributes almost nothing, of order $h$ in the horizon $h$, whereas variation of the volatility level from one execution to the next yields excess kurtosis close to $3\xi^2/(2\kappa\theta)$. We prove that the conditional value-at-risk of the shortfall exceeds that of a Gaussian with the same variance by a factor that diverges in the tail, and give the exact excess kurtosis under rough fractional stochastic volatility. We then confront the theory with intraday futures data. \marketsummary{} \marketimpact{} All numbers and figures are produced by public code.
+\end{abstract}
+
+\begin{keyword}
+Optimal execution \sep implementation shortfall \sep tail risk \sep stochastic volatility \sep rough volatility \sep conditional value-at-risk \sep market impact
+\end{keyword}
+\end{frontmatter}
+
+\section{Introduction}\label{sec:intro}
+
+Optimal trade execution asks how a trader should liquidate or acquire a large position while balancing two costs. Trading quickly generates market impact; trading slowly leaves the position exposed to price risk. \citet{Almgren2001} formalised this trade-off as a mean--variance problem whose solution, under linear temporary impact and arithmetic Brownian prices, is the hyperbolic-sine liquidation schedule. The model has since been extended to transient and nonlinear impact \citep{Obizhaeva2013,AlmgrenNonlinear2003,Schied2010}, stochastic liquidity and volatility \citep{Almgren2012} and adaptive criteria \citep{LorenzAlmgren2011}; see \citet{Cartea2015} and \citet{Gueant2016} for textbook treatments.
+
+These models describe the cost of execution by two numbers, its mean and its variance. Desks and their risk managers, however, care about the bad days: the execution that goes wrong when volatility jumps in the middle of the order. Under constant volatility the shortfall of a deterministic schedule is Gaussian, so mean and variance say everything. Under stochastic volatility they do not, and the question is how fat the tails are, where they come from, and how much a Gaussian risk model calibrated to the right variance understates them. This paper answers these questions in theory and checks the answers on market data.
+
+Our contributions are as follows.
+\begin{enumerate}[leftmargin=*]
+\item \emph{Closed-form kurtosis under Heston volatility (Proposition~\ref{prop:kurtosis}).} The shortfall of a deterministic schedule is a normal variance mixture, and its excess kurtosis is $3\Var(X)/\E[X]^2$, where $X$ is the integrated variance weighted by the squared inventory. We compute it exactly. Within a short execution window, volatility dynamics contribute $O(h)$; fat tails at realistic horizons come from uncertainty about the volatility level when the order starts.
+\item \emph{Tail risk (Proposition~\ref{prop:cvar}).} A Gaussian with the same variance understates the conditional value-at-risk of the shortfall by a factor that diverges in the tail, for any mixing law with unbounded support.
+\item \emph{Rough volatility (Proposition~\ref{prop:rough}).} Under rough fractional stochastic volatility the excess kurtosis is again explicit, and on a grid of Hurst parameters it increases as volatility becomes rougher.
+\item \emph{Evidence from intraday futures (Section~\ref{sec:market}).} In 30-minute execution windows for six liquid futures contracts, the price-risk part of the shortfall has excess kurtosis near 5, several times the Heston prediction. Scaling by volatility known before the order does not remove it; scaling by volatility realized during the order does. The tails therefore come from unpredictable bursts inside the window, a mechanism the Heston model cannot produce at these horizons. A variance-matched Gaussian understates the 99\% CVaR by about a third. Further experiments show that the tails persist from 15- to 60-minute windows, concentrate at particular times of day such as central-bank press conferences, and are not explained by jumps detectable in 1-minute data; the nearly flat horizon profile is closer to rough than to Heston volatility.
+\item \emph{Calibrated impact (Section~\ref{sec:impactcal}).} Bars contain no fills, so we calibrate impact to the empirical square-root law with each contract's own volume and volatility. The resulting costs are an order of magnitude above the linear coefficients common in simulation studies, and a schedule designed for concave impact beats the linearised Almgren--Chriss rule out of sample.
+\end{enumerate}
+Section~\ref{sec:literature} reviews related work, Section~\ref{sec:control} sets up the problem, Section~\ref{sec:distribution} contains the theory, Section~\ref{sec:market} the empirical analysis and Section~\ref{sec:conclusion} concludes. A companion paper \citep{MahomaneGames2026} studies strategic interaction among liquidators and uses the single-agent problem as a benchmark for reinforcement learning.
+
+%===================================================================
+\section{Related literature}\label{sec:literature}
+
+The foundations of optimal execution were laid by \citet{BertsimasLo1998} and \citet{Almgren2001}. Transient impact with order-book resilience was introduced by \citet{Obizhaeva2013}; general order-book shapes are treated in \citet{Schied2010}; nonlinear impact in \citet{AlmgrenNonlinear2003}; stochastic liquidity and volatility in \citet{Almgren2012}. \citet{LorenzAlmgren2011} show that adaptive strategies can strictly improve the static mean--variance frontier. \citet{Gatheral2010} derives no-dynamic-arbitrage restrictions on the shape and decay of impact; \citet{GatheralSchied2011} solve the Almgren--Chriss problem under geometric Brownian motion; \citet{SchiedSchoneborn2009} show how the form of risk aversion shapes the dynamics of optimal liquidation; \citet{GueantLehalleTapia2012} treat liquidation with limit orders; and \citet{CarteaJaimungal2016} incorporate order flow. Textbook treatments of execution and market making via Hamilton--Jacobi--Bellman (HJB) equations are given by \citet{Cartea2015}, \citet{Gueant2016} and \citet{lehalle2012dealing}, and \citet{Gould2013} survey limit order books. On the choice of risk criterion, \citet{Forsyth2012} and \citet{Tse2013} compare the time-consistent mean--quadratic-variation criterion with pre-commitment mean--variance, and \citet{BasakChabakauri2010} characterise time-consistent dynamic mean--variance strategies. Empirically, the average cost of a metaorder grows like the square root of its size \citep{Almgren2005,Toth2011,Bucci2019,Bouchaud2018}.
+
+Stochastic volatility in the sense of \citet{Heston1993} uses the square-root process of \citet{CIR1985}. Normal variance mixtures as a model of fat-tailed returns go back to \citet{Clark1973}, and the stylised facts they aim to reproduce are reviewed by \citet{Cont2001}. Returns standardised by realized volatility are close to Gaussian \citep{Andersen2001}, while jumps \citep{BNS2004} and scheduled announcements \citep{Andersen2003} produce short-lived bursts. Volatility is rough in the sense of \citet{GatheralJaissonRosenbaum2018}, with consequences for pricing studied by \citet{BayerFrizGatheral2016} and \citet{ElEuchRosenbaum2019}; Section~\ref{sec:rough} uses the rough fractional stochastic volatility (RFSV) specification. Risk measures beyond variance, in particular CVaR \citep{Artzner1999,RockafellarUryasev2000}, have been used in execution mainly as objectives; we use them to describe the distribution of the cost of a given schedule.
+
+%===================================================================
+\section{Setting}\label{sec:control}
+
+\subsection{Model}\label{sec:model}
+Fix a horizon $T>0$ and a filtered probability space $(\Omega,\mathcal F,(\mathcal F_t)_{t\in[0,T]},\mathbb P)$ satisfying the usual conditions and supporting a Brownian motion $W$. Throughout the paper time is measured in units of the execution horizon, so $T=1$, and the arrival price is normalised to $P_0=1$; a shortfall of $x$ price units on an order of $Q$ contracts therefore equals $10^4x/Q$ basis points.
+
+The trader holds $I_0=Q>0$ contracts and sells at rate $v_t$, so that
+\begin{equation}\label{eq:inventory}
+dI_t=-v_t\,dt,\qquad I_0=Q,\qquad I_T=0 .
+\end{equation}
+The unaffected mid-price is a martingale $dP_t=\sigma_t\,dW_t$, where $\sigma_t\equiv\sigma$ is constant unless stated otherwise. Each sale incurs linear temporary impact, so that the execution price is $\tilde P_t=P_t-\eta v_t$ with $\eta>0$. We do not include permanent impact in the single-agent problem: for a single trader, linear permanent impact $\gamma\int_0^t v_s\,ds$ adds the strategy-independent amount $\gamma Q^2/2$ to the cost \citep{Almgren2001} and so does not affect the optimal strategy.
+
+The admissible controls are
+\[
+\mathcal A=\Big\{v \text{ progressively measurable}:\ \E\!\int_0^T v_t^2\,dt<\infty,\ \int_0^T v_t\,dt=Q \text{ a.s.}\Big\}.
+\]
+The implementation shortfall, i.e.\ the arrival value of the position minus the cash received, is
+\begin{equation}\label{eq:IS}
+\IS(v)=QP_0-\int_0^T v_t\tilde P_t\,dt=\eta\int_0^T v_t^2\,dt-\int_0^T I_t\,dP_t,
+\end{equation}
+where the second equality follows from integration by parts and $I_T=0$.
+
+\subsection{The Almgren--Chriss schedule}\label{sec:objective}
+Following \citet{Almgren2012}, the trader minimises the risk-adjusted cost
+\begin{equation}\label{eq:cost}
+J(v)=\E\Big[\int_0^T\big(\eta v_t^2+\lambda\sigma_t^2 I_t^2\big)\,dt\Big],
+\end{equation}
+where $\lambda>0$ is the coefficient of risk aversion. For a deterministic schedule the impact cost $\eta\int v^2$ is non-random and, by the It\^o isometry, $\Var[\IS]=\E\int\sigma_t^2I_t^2\,dt$, so \eqref{eq:cost} is the mean--variance criterion of \citet{Almgren2001}. When $\sigma$ is constant, the optimal schedule is deterministic \citep{Almgren2001}:
+\begin{equation}\label{eq:AC}
+I^*_t=Q\,\frac{\sinh(\kappa(T-t))}{\sinh(\kappa T)},\qquad \kappa=\sqrt{\lambda\sigma^2/\eta}.
+\end{equation}
+Everything in Section~\ref{sec:distribution} applies to any deterministic schedule; \eqref{eq:AC} and TWAP ($I_t=Q(1-t/T)$) are the leading examples.
+
+With the parameters used throughout ($\eta=2.5\times10^{-7}$, $\lambda=0.05$, $\sigma=0.02$, $Q=100$, all in horizon units) we have $\kappa T=8.94$. The optimal schedule is strongly front-loaded: $I^*_{T/4}=10.7$ and $I^*_{T/2}=1.1$ contracts (Figure~\ref{fig:ac}). These values are illustrative; Section~\ref{sec:market} shows that for liquid futures the 30-minute volatility is about an order of magnitude smaller, which makes the schedule much closer to TWAP.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_ac_solution}
+\caption{Almgren--Chriss solution \eqref{eq:AC} with $\kappa T=8.94$ ($\eta=2.5\times10^{-7}$, $\lambda=0.05$, $\sigma=0.02$, $Q=100$, time in units of the horizon). Left: inventory; right: trading rate. TWAP is shown for comparison.}
+\label{fig:ac}
+\end{figure}
+
+\section{The distribution of execution costs}\label{sec:distribution}
+
+Throughout this section the schedule $(I_t)$ is deterministic, for instance the solution \eqref{eq:AC}. By \eqref{eq:IS}, the impact part of the shortfall is then a constant, and the randomness comes only from $\int I\,dP$. Under constant volatility this gives $\IS\sim\mathcal N\big(\eta\int_0^Tv_t^2dt,\ \sigma^2\int_0^TI_t^2dt\big)$, which follows directly from the It\^o isometry. For adaptive strategies, for which $I$ depends on the price path, the shortfall is in general not Gaussian.
+
+\subsection{Heston volatility: excess kurtosis in closed form}\label{sec:heston}
+As in \citet{Heston1993}, let the variance follow a CIR process \citep{CIR1985} in calendar time,
+\[
+dV_s=\kappa_V(\theta-V_s)\,ds+\xi\sqrt{V_s}\,dB_s,\qquad 2\kappa_V\theta>\xi^2,
+\]
+and let the local price variance over the execution window be $\sigma_t^2=\sigma^2V_t/\theta$, so that $\E[\sigma_t^2]=\sigma^2$ when $V$ is stationary. Here $h$ denotes the length of the execution window in years ($h\approx3.05\times10^{-4}$ for 30 minutes) and $\rho=d\langle W,B\rangle_t/dt$. We consider two specifications of $V_0$: (F) $V_0=\theta$ is fixed; (S) $V_0$ is drawn from the stationary law $\mathrm{Gamma}(2\kappa_V\theta/\xi^2,\ \xi^2/(2\kappa_V))$, which represents variation in the variance level from one execution to the next. We use $(\kappa_V,\theta,\xi,\rho)=(3.5,0.04,0.3,-0.65)$ as representative values for equity-index futures; they are not estimated in this paper.
+
+\begin{proposition}[Excess kurtosis of the shortfall]\label{prop:kurtosis}
+Let $(I_t)$ be deterministic and $\rho=0$. Conditionally on the variance path, $\IS$ is Gaussian with mean $\eta\int_0^Tv_t^2dt$ and variance
+\[
+X=\frac{\sigma^2}{\theta}\int_0^T I_t^2\,V_{\tau(t)}\,dt,\qquad \tau(t)=th/T,
+\]
+so that $\IS$ is a normal variance mixture \citep{Clark1973} and its excess kurtosis is
+\begin{equation}\label{eq:kurt}
+\mathcal K=\frac{3\Var[X]}{\E[X]^2}=\frac{3\int_0^T\!\int_0^T w_s w_t\,\Cov(V_{\tau(s)},V_{\tau(t)})\,ds\,dt}{\theta^2\big(\int_0^Tw_t\,dt\big)^2},\qquad w_t=I_t^2,
+\end{equation}
+with
+\[
+\Cov(V_u,V_{u'})=\begin{cases}\dfrac{\theta\xi^2}{2\kappa_V}\,e^{-\kappa_V|u-u'|}&\text{(S)},\\[2mm]
+\dfrac{\theta\xi^2}{2\kappa_V}\,e^{-\kappa_V|u-u'|}\big(1-e^{-2\kappa_V\min(u,u')}\big)&\text{(F)}.\end{cases}
+\]
+Consequently
+\begin{enumerate}[label=(\roman*)]
+\item under (S), $0<\mathcal K\le 3\xi^2/(2\kappa_V\theta)$, and $\mathcal K\to3\xi^2/(2\kappa_V\theta)$ as $h\to0$;
+\item under (F), $0\le\mathcal K\le 3\xi^2h/\theta$, so $\mathcal K=O(h)$ as $h\to0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Given the path of $V$, the integral $\int I_t\sigma_t\,dW_t$ with $W$ independent of $V$ is Gaussian with mean zero and variance $X$. If $Y=\sqrt XZ$ with $Z\sim\mathcal N(0,1)$ independent of $X$, then $\E Y^2=\E X$ and $\E Y^4=3\E X^2$, so $\E Y^4/(\E Y^2)^2-3=3\Var X/(\E X)^2$; the constant mean does not affect the kurtosis. The covariances are the standard CIR formulas: under (S), $V$ is stationary with variance $\theta\xi^2/(2\kappa_V)$ and autocorrelation $e^{-\kappa_V|u-u'|}$; under (F), $\Var V_u=\theta\xi^2(1-e^{-2\kappa_Vu})/(2\kappa_V)$ and $\Cov(V_u,V_{u'})=e^{-\kappa_V|u-u'|}\Var V_{\min(u,u')}$. (i) Bounding $e^{-\kappa_V|u-u'|}\le1$ gives $\Var X\le\theta\xi^2(\sigma^2\int w)^2/(2\kappa_V\theta^2)$ and $\E X=\sigma^2\int w$; equality is attained in the limit $h\to0$, where all exponentials tend to one. Positivity holds because the covariance kernel is strictly positive. (ii) Under (F), $1-e^{-2\kappa_Vu}\le2\kappa_Vh$ for $u\le h$.
+\end{proof}
+
+\begin{remark}[Correlation]
+For $\rho\neq0$ the conditional law given the variance path is Gaussian with a random mean $\rho\int I_t\sigma_t\,dB_{\tau(t)}$ (suitably time-changed) and variance $(1-\rho^2)X$. At the horizons considered here the effect is small; Monte Carlo gives $\mathcal K=0.98$ for $\rho=-0.65$, against $0.96$ for $\rho=0$.
+\end{remark}
+
+With the parameters above, \eqref{eq:kurt} gives $\mathcal K=4.5\times10^{-5}$ under (F) and $\mathcal K=0.964$ under (S), the latter being essentially the limit $3\xi^2/(2\kappa_V\theta)=0.964$. Monte Carlo with $2\times10^5$ paths of the Almgren--Chriss schedule gives $-0.012\pm0.011$ and $0.962\pm0.011$ ($\rho=0$), respectively (Figure~\ref{fig:dist}). Within the Heston model, then, volatility dynamics inside a 30-minute window barely change the shape of the cost distribution, and uncertainty about the volatility \emph{level} at the start of the order is what produces fat tails. Section~\ref{sec:market} shows that market data behave differently.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_is_distributions}
+\caption{Stochastic part of the implementation shortfall of the Almgren--Chriss schedule ($2\times10^5$ paths, log density). Left: constant volatility. Middle: Heston with stationary $V_0$ and $\rho=-0.65$, with the Gaussian of equal mean and variance. Right: normal Q--Q plot. With $V_0=\theta$ fixed (green) the shortfall is indistinguishable from Gaussian, as predicted by Proposition~\ref{prop:kurtosis}(ii).}
+\label{fig:dist}
+\end{figure}
+
+\subsection{Tail risk}\label{sec:cvar}
+For a loss $L$ let \citep{Artzner1999,RockafellarUryasev2000} $\CVaR_\alpha(L)=\E[L\mid L\ge q_\alpha(L)]$ for continuous laws, where $q_\alpha$ is the $\alpha$-quantile.
+
+\begin{proposition}[CVaR understatement by a variance-matched Gaussian]\label{prop:cvar}
+Let $Y=\sqrt XZ$ with $Z\sim\mathcal N(0,1)$ independent of $X\ge0$, $\E X=s^2<\infty$, and suppose $\mathbb P(X>M)>0$ for every $M>0$. Let $G\sim\mathcal N(0,s^2)$, so that $\Var Y=\Var G$. Then
+\[
+\lim_{\alpha\uparrow1}\frac{\CVaR_\alpha(Y)}{\CVaR_\alpha(G)}=+\infty .
+\]
+In particular, this holds for the stochastic part of the shortfall under (S) with $\rho=0$.
+\end{proposition}
+
+\begin{proof}
+Fix $M>0$ and let $p=\mathbb P(X>M)>0$. Then $\mathbb P(Y>y)\ge p\,\mathbb P(\sqrt MZ>y)$, so $q_\alpha(Y)\ge\sqrt M\,\Phi^{-1}\big(1-(1-\alpha)/p\big)$ for $\alpha$ close to one, and $\CVaR_\alpha(Y)\ge q_\alpha(Y)$. On the other hand, $\CVaR_\alpha(G)=s\,\varphi(\Phi^{-1}(\alpha))/(1-\alpha)$. Both $\Phi^{-1}(1-(1-\alpha)/p)$ and $\varphi(\Phi^{-1}(\alpha))/(1-\alpha)$ are asymptotic to $\sqrt{2\log(1/(1-\alpha))}$ as $\alpha\uparrow1$. Hence $\liminf_{\alpha\uparrow1}\CVaR_\alpha(Y)/\CVaR_\alpha(G)\ge\sqrt M/s$, and $M$ is arbitrary. Under (S), $X\ge(\sigma^2/\theta)\int I_t^2\,dt\cdot\min_uV_u$, and the stationary Gamma law of $V_0$ together with the positive transition density of the CIR process gives $\mathbb P(X>M)>0$ for all $M$.
+\end{proof}
+
+The divergence is slow. Numerically, for the Heston shortfall with $\rho=-0.65$ under (S), the ratio is $1.14$ at $\alpha=0.99$ (95\% bootstrap interval $[1.12,1.15]$), $1.23$ at $\alpha=0.999$ and $1.35$ at $\alpha=0.9999$ ($[1.28,1.48]$); see Figure~\ref{fig:cvar}. A Gaussian risk model calibrated to the correct variance therefore understates the expected loss in the worst 1-in-10{,}000 executions by about a quarter.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{fig_cvar_ratio}
+\caption{Ratio of $\CVaR_\alpha$ of the Heston shortfall (stationary $V_0$, $\rho=-0.65$) to that of a Gaussian with the same variance, with 95\% bootstrap band.}
+\label{fig:cvar}
+\end{figure}
+
+\subsection{Rough volatility}\label{sec:rough}
+Let the variance follow the RFSV model of \citet{GatheralJaissonRosenbaum2018} \citep[see also][]{BayerFrizGatheral2016}, $V_u=V_0\exp(\nu W^H_u-\tfrac12\nu^2u^{2H})$, with $W^H$ a fractional Brownian motion of Hurst index $H\in(0,1)$ independent of the price noise, and $V_0$ fixed.
+
+\begin{proposition}[Rough volatility]\label{prop:rough}
+Under these assumptions and for a deterministic schedule, $\IS$ is a normal variance mixture with excess kurtosis
+\[
+\mathcal K_H=\frac{3\int\!\!\int w_sw_t\big(e^{\nu^2C_H(\tau(s),\tau(t))}-1\big)\,ds\,dt}{\big(\int w_t\,dt\big)^2},\qquad C_H(u,u')=\tfrac12\big(u^{2H}+u'^{2H}-|u-u'|^{2H}\big).
+\]
+\end{proposition}
+\begin{proof}
+As for Proposition~\ref{prop:kurtosis}, using $\E V_u=V_0$ and $\Cov(V_u,V_{u'})=V_0^2(e^{\nu^2C_H(u,u')}-1)$, which follows from the Gaussianity of $W^H$.
+\end{proof}
+
+Since $u^{2H}$ increases as $H$ decreases when $u<1$, roughness inflates the within-window variance of $\log V$ at short horizons. For the Almgren--Chriss schedule, $\nu=1$ and $h=30$ minutes, $\mathcal K_H$ is decreasing in $H$ on the grid $H\in[0.03,0.5]$ and equals $2\times10^{-5}$, $0.013$, $0.118$ and $0.382$ for $H=0.5,0.2,0.1,0.05$; Monte Carlo agrees within two standard errors (Figure~\ref{fig:rough}). We have not proved the monotonicity; it is a numerical observation. Even for $H=0.05$ the effect is smaller than that of day-to-day variance uncertainty in Proposition~\ref{prop:kurtosis}(i). Larger intra-window variability, as from rough volatility with a higher vol-of-vol or from jumps, is what the market data of Section~\ref{sec:market} call for.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{fig_rough_vol}
+\caption{Excess kurtosis of the shortfall under RFSV with $\nu=1$ and fixed $V_0$: exact formula of Proposition~\ref{prop:rough} and Monte Carlo ($\pm2$ s.e.).}
+\label{fig:rough}
+\end{figure}
+
+\subsection{Nonlinear impact}\label{sec:nonlinear}
+Replace the impact cost $\eta v^2$ by $c|v|^p$ with $p>1$; $p=3/2$ corresponds to square-root price impact, which is close to what is measured empirically \citep{Almgren2005,Toth2011}; see \citet{AlmgrenNonlinear2003} for the general nonlinear problem. When $\lambda=0$, Jensen's inequality applied to the convex function $v\mapsto|v|^p$ under the constraint $\int_0^Tv\,dt=Q$ shows that the unique optimum is the constant rate $Q/T$ (TWAP). When $\lambda>0$, the Euler--Lagrange equation $c\,p(p-1)|v|^{p-2}\dot v=-2\lambda\sigma^2I$ with $v=-\dot I$ is nonlinear and, to our knowledge, has no closed-form solution; the optimal schedule is front-loaded, as in the linear case. We compute it by convex optimisation (Figure~\ref{fig:power}). A schedule of the form $Q(1-t/T)^{2/3}$, which has an infinite trading rate at $T$ and is back-loaded, is not optimal for either problem.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{fig_power_impact}
+\caption{Optimal schedules under impact cost $c|v|^{3/2}$ ($c=2.5\times10^{-5}$), computed numerically, compared with linear impact and with $Q(1-t/T)^{2/3}$.}
+\label{fig:power}
+\end{figure}
+
+\input{market_section}
+\input{robustness_section}
+
+%===================================================================
+\section{Conclusion}\label{sec:conclusion}
+
+The Heston model gives a clean account of fat tails in execution costs: the shortfall of a deterministic schedule is a normal variance mixture, its excess kurtosis is explicit, and at the horizons of typical orders it comes from not knowing the volatility level, not from how volatility moves during the order. A Gaussian with the right variance nevertheless understates tail risk, without bound in the extreme tail.
+
+Intraday futures data disagree with the Heston account of where the tails come from. Execution risk is several times more fat-tailed than the calibrated model implies, and the tails come from volatility bursts within the order that cannot be forecast from the preceding hours. Jumps detectable in 1-minute data account for only a few percent of variance and do not explain the tails; the excess kurtosis is nearly the same for 15-, 30- and 60-minute orders, which Heston volatility and constant-intensity jumps cannot reproduce and very rough volatility approximately can. Risk models for execution therefore need much rougher, burstier intra-window volatility, ideally with a calendar of scheduled events, and a variance-matched Gaussian understates tail risk even more than Proposition~\ref{prop:cvar} suggests. Calibrated to the square-root law with each contract's volume and volatility, impact costs are an order of magnitude larger than the linear coefficients common in simulation studies, and a schedule designed for concave impact beats the linearised Almgren--Chriss rule out of sample.
+
+Several extensions follow. Rough-volatility models \citep{GatheralJaissonRosenbaum2018,ElEuchRosenbaum2019}, possibly with event-driven intensity, could be estimated on intraday data and their implied kurtosis profile compared with Table~\ref{tab:horizon}; tick data would sharpen the jump analysis. Risk-sensitive objectives such as CVaR would change the optimal schedule itself, not only its assessment. Finally, measuring impact rather than calibrating it requires fills, from proprietary execution records or order-by-order data.
+
+%===================================================================
+\section*{Data and code availability}
+All figures and numbers in this paper are produced by the code at \url{https://github.com/Nube1/Deep-Reinforcement-Learning-for-OR}: \texttt{scripts/make\_figures.py} (Sections~\ref{sec:control}--\ref{sec:distribution}), \texttt{scripts/fetch\_bars.py}, \texttt{scripts/backtest\_bars.py} and \texttt{scripts/make\_market\_section.py} (Section~\ref{sec:market}), \texttt{scripts/impact\_calibration.py} (Section~\ref{sec:impactcal}) and \texttt{scripts/paperA\_robustness.py} (Section~\ref{sec:tailsource}). Each result is registered under an experiment identifier A1--A7 in \texttt{experiments.yaml} (A1: Section~\ref{sec:distribution}; A2: Section~\ref{sec:market}; A3: Section~\ref{sec:impactcal}; A4--A6: Section~\ref{sec:tailsource}; A7: long sample), and \texttt{make paperA} reproduces them. The futures bars are downloaded from Yahoo Finance by a scheduled workflow in the same repository; redistribution of the data is subject to Yahoo's terms. A second workflow downloads several years of Dukascopy quotes, runs the backtest on the build server and publishes only the results.
+
+\section*{Use of generative AI}
+Generative AI tools were used to assist with drafting, language editing and code. The authors checked all derivations and reran all code, and take full responsibility for the content.
+
+\section*{Declaration of competing interest}
+The authors report no competing interests.
+
+\section*{Funding}
+This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
+
+\bibliography{references}
+\end{document}

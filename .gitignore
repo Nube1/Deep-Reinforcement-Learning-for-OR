@@ -1,2 +1,10 @@
 __pycache__/
 *.pyc
+papers/*/figures/
+papers/*/*.aux
+papers/*/*.log
+papers/*/*.bbl
+papers/*/*.blg
+papers/*/*.out
+papers/*/*.spl
+papers/*/*.pdf

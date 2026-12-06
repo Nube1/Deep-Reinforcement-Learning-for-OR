@@ -1,0 +1,361 @@
+\documentclass[preprint,authoryear]{elsarticle}
+\usepackage[utf8]{inputenc}
+\usepackage[top=3cm,bottom=3cm,left=2.8cm,right=2.8cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{hyperref}
+\graphicspath{{figures/}}
+
+\makeatletter
+\def\ps@pprintTitle{\let\@oddhead\@empty\let\@evenhead\@empty\let\@oddfoot\@empty\let\@evenfoot\@empty}
+\makeatother
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\CVaR}{\operatorname{CVaR}}
+\newcommand{\IS}{\mathrm{IS}}
+
+\bibliographystyle{elsarticle-harv}
+
+\begin{document}
+\begin{frontmatter}
+\title{Execution Games with Permanent Price Impact: Explicit Equilibria, Mean-Field Limit and Benchmarks for Reinforcement Learning}
+
+\author[wits]{R.~R.~M.~Mahomane}
+\author[unam]{S.~M.~Nuugulu\corref{cor}}\ead{snuugulu@unam.na}
+\author[wits]{J.~Mahlangu}
+\cortext[cor]{Corresponding author}
+\address[wits]{School of Pathology, Division of Molecular Medicine and Haematology, Faculty of Health Sciences, University of the Witwatersrand, 1 Jan Smuts Avenue, Braamfontein, Johannesburg 2000, South Africa}
+\address[unam]{Department of Computing, Mathematical \& Statistical Science, University of Namibia, Windhoek 13301, Namibia}
+
+\begin{abstract}
+We study liquidation by $N$ risk-averse traders whose sales move a common price through permanent impact, in the setting of \citet{CarlinLoboViswanathan2007} extended to risk aversion and to traders of different sizes. We prove that the open-loop Nash equilibrium exists and is unique, and give it in closed form; with heterogeneous risk aversion it is the solution of an explicit linear boundary-value problem. Competition makes every trader sell faster than alone. Because permanent impact is a fixed transfer for the group, the cooperative solution is the Almgren--Chriss schedule for each trader, and the race to sell first raises each trader's cost by 4.5\% with five traders and 25\% with twenty in our calibration. With impact scaled by the number of traders, the equilibrium converges to an explicit mean-field limit at rate $O(1/N)$. The explicit solutions make the game a benchmark for learning algorithms. A proximal policy optimisation agent that best-responds to opponents playing the equilibrium recovers it to within 0.22\% of the optimal objective, against 6.77\% for a trader who ignores the game, and it learns to exploit opponents who do. When every trader learns in this way, the population converges from the naive schedule to an approximate equilibrium in a few rounds. In the single-agent problem under Heston volatility the same algorithm improves on the static Almgren--Chriss schedule by 4\% but does not beat a volatility-adaptive rule. All numbers and figures are produced by public code.
+\end{abstract}
+
+\begin{keyword}
+Optimal execution \sep permanent price impact \sep Nash equilibrium \sep mean-field games \sep predatory trading \sep reinforcement learning \sep benchmarks
+\end{keyword}
+\end{frontmatter}
+
+\section{Introduction}\label{sec:intro}
+
+Optimal trade execution asks how a trader should liquidate a large position while balancing market impact against price risk. \citet{Almgren2001} solved the single-trader problem under linear impact; the solution is the hyperbolic-sine schedule. Large orders are rarely alone, however. When several institutions liquidate the same asset, each one's sales depress the price the others receive, and the optimal schedule depends on what everyone else does. \citet{BrunnermeierPedersen2005} and \citet{CarlinLoboViswanathan2007} showed that this creates incentives to race and to prey on distressed sellers.
+
+Deep reinforcement learning (DRL) \citep{SuttonBarto2018,Mnih2015} has been proposed as a model-free approach to execution \citep{Nevmyvaka2006,Ning2018,hafsi2024optimal,cheridito2025reinforcement}, and multi-agent learning is a natural candidate for settings with several traders. Outside tractable cases, however, it is hard to tell whether a learned policy is close to optimal, let alone whether a set of learned policies is close to an equilibrium. This paper provides an execution game whose equilibrium is explicit and uses it, together with the single-agent problem, to measure what a standard DRL algorithm achieves.
+
+Our contributions are as follows.
+\begin{enumerate}[leftmargin=*]
+\item \emph{An explicit execution game with a price channel (Section~\ref{sec:game}).} We extend the permanent-impact game of \citet{CarlinLoboViswanathan2007} to risk-averse traders of different sizes. The open-loop Nash equilibrium exists, is unique and is explicit (Theorem~\ref{thm:nash}); heterogeneous risk aversion reduces to a linear boundary-value problem.
+\item \emph{The cost of competition (Proposition~\ref{prop:planner}).} Permanent impact is a fixed transfer for the group, so the cooperative solution is the stand-alone Almgren--Chriss schedule. Competition accelerates selling and is a pure loss, which we quantify.
+\item \emph{Mean-field limit (Theorem~\ref{thm:mfg}).} With impact scaled by the number of traders, the equilibrium converges to an explicit mean-field equilibrium at rate $O(1/N)$. In the limit competition shifts the average schedule but not how individual deviations are unwound.
+\item \emph{Learning benchmarks (Section~\ref{sec:drl}).} A PPO agent that best-responds to opponents in the game recovers the Nash schedule when the opponents play it, and learns to exploit opponents who ignore the game. Fictitious play with PPO best responses takes a population of naive traders to an approximate equilibrium, and the exact solution separates the dynamics from the learning error. When all traders learn, PPO fictitious play moves the population from the naive schedule to an approximate equilibrium within a few rounds (Section~\ref{sec:drl_dynamics}). In the single-agent problem with Heston volatility it improves on the static Almgren--Chriss schedule but matches, without beating, a volatility-adaptive rule.
+\end{enumerate}
+Section~\ref{sec:literature} reviews related work and Section~\ref{sec:control} sets up the single-agent problem and its discrete-time version. Section~\ref{sec:game} contains the game, Section~\ref{sec:drl} the learning experiments and Section~\ref{sec:conclusion} concludes. A companion paper \citep{MahomaneTails2026} studies the distribution of execution costs and confronts it with intraday data.
+
+%===================================================================
+\section{Related literature}\label{sec:literature}
+
+The foundations of optimal execution were laid by \citet{BertsimasLo1998} and \citet{Almgren2001}. Transient impact with order-book resilience was introduced by \citet{Obizhaeva2013}; general order-book shapes are treated in \citet{Schied2010}; nonlinear impact in \citet{AlmgrenNonlinear2003}; stochastic liquidity and volatility in \citet{Almgren2012}. \citet{LorenzAlmgren2011} show that adaptive strategies can strictly improve the static mean--variance frontier, which bears directly on the time-consistency question discussed in Section~\ref{sec:timecons}. \citet{Gatheral2010} derives no-dynamic-arbitrage restrictions on the shape and decay of impact; \citet{GatheralSchied2011} solve the Almgren--Chriss problem under geometric Brownian motion; \citet{SchiedSchoneborn2009} show how the form of risk aversion shapes the dynamics of optimal liquidation; \citet{GueantLehalleTapia2012} treat liquidation with limit orders; and \citet{CarteaJaimungal2016} incorporate order flow. Textbook treatments of execution and market making via Hamilton--Jacobi--Bellman (HJB) equations are given by \citet{Cartea2015}, \citet{Gueant2016} and \citet{lehalle2012dealing}, and \citet{Gould2013} survey limit order books. On the choice of risk criterion, \citet{Forsyth2012} and \citet{Tse2013} compare the time-consistent mean--quadratic-variation criterion with pre-commitment mean--variance, and \citet{BasakChabakauri2010} characterise time-consistent dynamic mean--variance strategies.
+
+Strategic interaction among liquidators has been studied through predatory trading \citep{BrunnermeierPedersen2005,CarlinLoboViswanathan2007}, Nash equilibria under transient impact \citep{SchiedZhang2019}, and mean-field games \citep{lasry2007mean,Huang2006,CarmonaDelarue2018}. \citet{CardaliaguetLehalle2018} analyse trade crowding as a mean-field game of controls, and \citet{CasgrainJaimungal2019} treat partial information and latent factors, \citet{HuangJaimungalNourian2019} solve a major--minor agent execution game, and \citet{CarmonaLacker2015} develop a weak formulation of mean-field games with a price-impact application. Convergence of $N$-player equilibria to the mean-field limit is studied in general by \citet{Lacker2016} and \citet{Cardaliaguet2019}. \citet{SchoenebornSchied2009} analyse when competitors prey on a seller or provide liquidity, and \citet{CasgrainJaimungal2020} solve a permanent-impact mean-field game with heterogeneous beliefs. Our game in Section~\ref{sec:game} keeps the price channel of \citet{CarlinLoboViswanathan2007} and adds risk aversion and heterogeneity while keeping the equilibrium explicit, so that it can serve as a benchmark for multi-agent learning.
+
+Reinforcement learning for execution goes back to \citet{Nevmyvaka2006}. \citet{Ning2018} use double deep $Q$-learning; \citet{hafsi2024optimal}, \citet{espana2025reinforcement} and \citet{cheridito2025reinforcement} study deep RL agents in richer order-book or impact models; \citet{Giegrich2024} analyse policy-gradient methods for execution in limit order books. \citet{WangZariphopoulouZhou2020} connect reinforcement learning in continuous time with stochastic control. Realism criteria for agent-based order-book simulators are discussed by \citet{Vyetrenko2020}, and \citet{Henderson2018} document how strongly reported DRL results depend on seeds and implementation details, which is why we report several seeds.
+
+\section{The single-agent control problem}\label{sec:control}
+
+\subsection{Model}\label{sec:model}
+Fix a horizon $T>0$ and a filtered probability space $(\Omega,\mathcal F,(\mathcal F_t)_{t\in[0,T]},\mathbb P)$ satisfying the usual conditions and supporting a Brownian motion $W$. Throughout the paper time is measured in units of the execution horizon, so $T=1$, and the arrival price is normalised to $P_0=1$; a shortfall of $x$ price units on an order of $Q$ contracts therefore equals $10^4x/Q$ basis points.
+
+The trader holds $I_0=Q>0$ contracts and sells at rate $v_t$, so that
+\begin{equation}\label{eq:inventory}
+dI_t=-v_t\,dt,\qquad I_0=Q,\qquad I_T=0 .
+\end{equation}
+The unaffected mid-price is a martingale $dP_t=\sigma_t\,dW_t$, where in Sections~\ref{sec:control}--\ref{sec:game} $\sigma_t\equiv\sigma$ is constant unless stated otherwise. Each sale incurs linear temporary impact, so that the execution price is $\tilde P_t=P_t-\eta v_t$ with $\eta>0$. We do not include permanent impact in the single-agent problem: for a single trader, linear permanent impact $\gamma\int_0^t v_s\,ds$ adds the strategy-independent amount $\gamma Q^2/2$ to the cost \citep{Almgren2001} and so does not affect the optimal strategy.
+
+The admissible controls are
+\[
+\mathcal A=\Big\{v \text{ progressively measurable}:\ \E\!\int_0^T v_t^2\,dt<\infty,\ \int_0^T v_t\,dt=Q \text{ a.s.}\Big\}.
+\]
+The implementation shortfall, i.e.\ the arrival value of the position minus the cash received, is
+\begin{equation}\label{eq:IS}
+\IS(v)=QP_0-\int_0^T v_t\tilde P_t\,dt=\eta\int_0^T v_t^2\,dt-\int_0^T I_t\,dP_t,
+\end{equation}
+where the second equality follows from integration by parts and $I_T=0$.
+
+\subsection{Objective and value function}\label{sec:objective}
+Following \citet{Almgren2012} we use the risk-adjusted cost
+\begin{equation}\label{eq:cost}
+J(t,I;v)=\E\Big[\int_t^T\big(\eta v_s^2+\lambda\sigma_s^2 I_s^2\big)\,ds\,\Big|\,I_t=I\Big],\qquad V(t,I)=\inf_{v\in\mathcal A_t}J(t,I;v),
+\end{equation}
+where $\lambda>0$ is the coefficient of risk aversion and $\mathcal A_t$ denotes the admissible controls on $[t,T]$ that liquidate from $I$. Define
+\begin{equation}\label{eq:kappa}
+\kappa=\sqrt{\lambda\sigma^2/\eta},
+\end{equation}
+which has the dimension of an inverse time; $1/\kappa$ is the characteristic half-life of the optimal schedule.
+
+\begin{proposition}[Value function and optimal control]\label{prop:value}
+Let $\sigma_t\equiv\sigma$. Then
+\[
+V(t,I)=\eta\kappa\coth\big(\kappa(T-t)\big)\,I^2,\qquad v^*(t,I)=\kappa\coth\big(\kappa(T-t)\big)\,I,
+\]
+and the optimally controlled inventory is the deterministic path
+\begin{equation}\label{eq:AC}
+I^*_t=Q\,\frac{\sinh(\kappa(T-t))}{\sinh(\kappa T)},\qquad v^*_t=Q\kappa\,\frac{\cosh(\kappa(T-t))}{\sinh(\kappa T)}.
+\end{equation}
+In particular $V(0,Q)=\eta\kappa Q^2\coth(\kappa T)$.
+\end{proposition}
+
+\begin{proof}
+The HJB equation for \eqref{eq:cost} is
+\[
+\partial_t V+\inf_{v\in\mathbb R}\big\{\eta v^2+\lambda\sigma^2I^2-v\,\partial_IV\big\}=0,
+\qquad\text{i.e.}\qquad
+\partial_tV+\lambda\sigma^2I^2-\frac{(\partial_IV)^2}{4\eta}=0,
+\]
+with minimiser $v=\partial_IV/(2\eta)$. The liquidation constraint $I_T=0$ is encoded by the singular terminal condition $V(T,I)=+\infty$ for $I\neq0$. Seeking $V=a(t)I^2$ gives the Riccati equation $a'=a^2/\eta-\lambda\sigma^2$ with $a(t)\to\infty$ as $t\uparrow T$, whose solution is $a(t)=\eta\kappa\coth(\kappa(T-t))$: indeed $a'=\eta\kappa^2\operatorname{csch}^2(\kappa(T-t))=a^2/\eta-\eta\kappa^2$. The feedback $v^*=aI/\eta$ yields the linear ODE $\dot I=-\kappa\coth(\kappa(T-t))I$, whose solution is \eqref{eq:AC}. For any $v\in\mathcal A_t$, the chain rule applied to $V(s,I_s)$ on $[t,T-\varepsilon]$ and the HJB inequality give $V(t,I)\le\E\int_t^{T-\varepsilon}(\eta v_s^2+\lambda\sigma^2I_s^2)\,ds+\E[V(T-\varepsilon,I_{T-\varepsilon})]$, with equality for $v^*$. Since $I_T=0$, Cauchy--Schwarz gives $I_{T-\varepsilon}^2\le\varepsilon\int_{T-\varepsilon}^Tv_s^2\,ds$, and $\eta\kappa\coth(\kappa\varepsilon)\le\eta(1/\varepsilon+\kappa)$, so $\E[V(T-\varepsilon,I_{T-\varepsilon})]\le\eta(1+\kappa\varepsilon)\E\int_{T-\varepsilon}^Tv_s^2\,ds\to0$. Letting $\varepsilon\downarrow0$ yields $V(t,I)\le J(t,I;v)$, with equality for $v^*$ \citep[cf.][Ch.~III]{fleming2006controlled}.
+\end{proof}
+
+\begin{remark}[Soft terminal penalty]\label{rem:soft}
+A finite penalty $M I_T^2$ in place of the hard constraint gives $V(t,I)=a_M(t)I^2$ with $a_M(T)=M$. Then $a_M\uparrow a$ pointwise as $M\to\infty$, and the corresponding schedules converge to \eqref{eq:AC}. In the learning environment of Section~\ref{sec:mdp} the constraint is enforced exactly, by liquidating the remaining inventory in the final step.
+\end{remark}
+
+With the parameters used throughout ($\eta=2.5\times10^{-7}$, $\lambda=0.05$, $\sigma=0.02$, $Q=100$, all in horizon units) we have $\kappa T=8.94$. The optimal schedule is strongly front-loaded: $I^*_{T/4}=10.7$ and $I^*_{T/2}=1.1$ contracts (Figure~\ref{fig:ac}). These values are illustrative and make the schedule strongly front-loaded, which makes differences between policies easy to see. For liquid futures the 30-minute volatility is about an order of magnitude smaller \citep{MahomaneTails2026}, which makes the schedule much closer to TWAP.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_ac_solution}
+\caption{Almgren--Chriss solution \eqref{eq:AC} with $\kappa T=8.94$ ($\eta=2.5\times10^{-7}$, $\lambda=0.05$, $\sigma=0.02$, $Q=100$, time in units of the horizon). Left: inventory; right: trading rate. TWAP is shown for comparison.}
+\label{fig:ac}
+\end{figure}
+
+\subsection{Time consistency}\label{sec:timecons}
+The original criterion of \citet{Almgren2001} is the static mean--variance functional $\E[\IS]+\lambda\Var[\IS]$. Because the variance is not additive over time, the dynamic problem of minimising it over adapted strategies is time-inconsistent in general: the strategy that is optimal at time $0$ need not remain optimal when re-evaluated at a later date \citep{BjorkMurgoci2014}, and \citet{LorenzAlmgren2011} show that adaptive strategies can strictly improve on the static frontier. \citet{Forsyth2012} and \citet{Tse2013} argue for a mean--quadratic-variation criterion instead, which is time consistent, and \citet{BasakChabakauri2010} characterise the time-consistent version of dynamic mean--variance.
+
+The functional \eqref{eq:cost} avoids this difficulty. It is the expectation of an additive running cost, so the dynamic programming principle holds and the problem is time consistent. The two criteria are linked as follows. For an adapted $v$, the It\^o isometry gives $\Var[\int_0^TI_t\,dP_t]=\E\int_0^T\sigma_t^2I_t^2\,dt$, and hence
+\[
+\E[\IS(v)]+\lambda\Var\Big[\int_0^TI_t\,dP_t\Big]=J(0,Q;v).
+\]
+For deterministic strategies the impact cost $\eta\int v^2$ is non-random, so $\Var[\IS]=\Var[\int I\,dP]$ and \eqref{eq:cost} coincides with the Almgren--Chriss mean--variance criterion. For adaptive strategies, \eqref{eq:cost} penalises the expected quadratic variation of the mark-to-market inventory rather than the variance of the total cost. Because the optimiser in Proposition~\ref{prop:value} is deterministic, the two problems share the same solution when $\sigma$ is constant. Under stochastic volatility, which is the setting of Section~\ref{sec:drl}, we work with \eqref{eq:cost} throughout.
+
+\subsection{The discrete-time decision problem}\label{sec:mdp}
+The learning agent of Section~\ref{sec:drl} solves a discretisation of \eqref{eq:cost}. Let $t_k=k\Delta t$, $\Delta t=T/n$, $k=0,\dots,n$. The state is $s_k=(I_k,t_k,y_k)$, where $y_k$ is the current volatility level. The action $a_k\in[0,1]$ is the fraction of current inventory sold during $[t_k,t_{k+1})$, so that $x_k=a_kI_k$ contracts are sold, $I_{k+1}=I_k-x_k$, and $a_{n-1}=1$ is imposed so that $I_n=0$. The one-step cost is
+\begin{equation}\label{eq:stagecost}
+c_k(s_k,a_k)=\eta\frac{x_k^2}{\Delta t}+\lambda\sigma_{t_k}^2I_{k+1}^2\Delta t,
+\end{equation}
+which is a left-point Riemann sum of the integrand in \eqref{eq:cost} with $v=x_k/\Delta t$. The finite-horizon value functions satisfy the Bellman recursion
+\[
+V_n\equiv0,\qquad V_k(s)=\min_{a\in[0,1]}\big\{c_k(s,a)+\E[V_{k+1}(s_{k+1})\mid s_k=s,a_k=a]\big\},\quad k=n-1,\dots,0,
+\]
+that is, $V_k=\mathcal T_kV_{k+1}$ with the Bellman operator $\mathcal T_k$ defined by the right-hand side. There is no discounting. The reward used by the learning algorithm is $r_k=-c_k/V(0,Q)$, where the normalisation by the continuous-time value is a fixed scale chosen for numerical conditioning. When $\sigma$ is constant, $V_0(Q,0,\cdot)\to V(0,Q)$ as $\Delta t\to0$. This convergence concerns the discretised control problem only.
+
+\section{Strategic interaction through the price}\label{sec:game}
+
+\subsection{An $N$-player game with permanent impact}
+Consider $N$ traders, trader $i$ selling $Q_i$ over $[0,T]$ at rate $v_{i,t}=-\dot I_{i,t}$ with risk aversion $\lambda_i$. Following \citet{CarlinLoboViswanathan2007}, all trades move a common price permanently and each trader also pays a private temporary cost:
+\begin{equation}\label{eq:permprice}
+P_t=P_0+\sigma W_t-\gamma\sum_{j=1}^N\big(Q_j-I_{j,t}\big),\qquad \tilde P_{i,t}=P_t-\eta v_{i,t}.
+\end{equation}
+Trader $i$ receives $\tilde P_{i,t}$. Write $S_{j,t}=Q_j-I_{j,t}$ for the amount sold by $j$. For deterministic strategies the implementation shortfall $Q_iP_0-\int_0^T\tilde P_{i,t}v_{i,t}\,dt$ has mean $\int_0^T(\eta v_{i,t}^2+\gamma v_{i,t}\sum_jS_{j,t})\,dt$ and variance $\sigma^2\int_0^TI_{i,t}^2\,dt$. The own-impact part $\gamma\int v_iS_i\,dt=\gamma Q_i^2/2$ does not depend on the schedule. With the running-cost criterion of Section~\ref{sec:timecons}, trader $i$ minimises
+\begin{equation}\label{eq:game}
+J_i(I_i;I_{-i})=\int_0^T\Big(\eta\dot I_{i,t}^2-\gamma\dot I_{i,t}\sum_{j\ne i}S_{j,t}+\lambda_i\sigma^2I_{i,t}^2\Big)dt+\frac{\gamma Q_i^2}{2}
+\end{equation}
+over absolutely continuous paths with $I_{i,0}=Q_i$ and $I_{i,T}=0$, taking the other paths as given (open-loop equilibrium). The interaction now has a mechanism: selling early is cheaper because the others' later sales have not yet depressed the price. With $\sigma$ constant the optimal strategies are deterministic. Compared with \citet{CarlinLoboViswanathan2007}, the traders are risk averse and may differ in size and in risk aversion. \citet{SchoenebornSchied2009} study a related two-type game between a seller and predators; \citet{CasgrainJaimungal2020} treat permanent impact in a mean-field game with latent factors and heterogeneous beliefs, where the equilibrium requires numerical solution.
+
+\begin{theorem}[Nash equilibrium]\label{thm:nash}
+Let $\lambda_i\equiv\lambda>0$, let $Q_i$ be arbitrary with mean $\bar Q$, and let $N\ge2$.
+\begin{enumerate}[label=(\roman*)]
+\item Given $I_{-i}$, the functional $J_i$ is strictly convex in $I_i$, and its unique minimiser is characterised by the Euler--Lagrange equation
+\begin{equation}\label{eq:EL}
+2\eta\ddot I_{i,t}+\gamma\sum_{j\ne i}\dot I_{j,t}=2\lambda\sigma^2I_{i,t}.
+\end{equation}
+\item There is a unique Nash equilibrium. It is $I_{i,t}=\bar Q\,m_t+(Q_i-\bar Q)\,d_t$, where $m$ and $d$ solve
+\begin{equation}\label{eq:md}
+2\eta\ddot m+\gamma(N-1)\dot m=2\lambda\sigma^2m,\qquad 2\eta\ddot d-\gamma\dot d=2\lambda\sigma^2d,
+\end{equation}
+with $m_0=d_0=1$, $m_T=d_T=0$. Explicitly $m_t=a\,e^{r_-t}+b\,e^{r_+(t-T)}$, where $r_\pm=\big(-\gamma(N-1)\pm\sqrt{\gamma^2(N-1)^2+16\eta\lambda\sigma^2}\big)/(4\eta)$ and $(a,b)$ solve $a+b\,e^{-r_+T}=1$, $a\,e^{r_-T}+b=0$; $d$ has the same form with $\gamma(N-1)$ replaced by $-\gamma$.
+\item If instead $\lambda=0$ and the sizes are equal, $I_{i,t}=Q\,\big(e^{-\beta t}-e^{-\beta T}\big)/\big(1-e^{-\beta T}\big)$ with $\beta=\gamma(N-1)/(2\eta)$, the exponential front-loading of \citet{CarlinLoboViswanathan2007}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Given $I_{-i}$, the cross term in \eqref{eq:game} is linear in $I_i$, and $\eta\dot I_i^2+\lambda\sigma^2I_i^2$ is strictly convex, so $J_i$ is a strictly convex quadratic functional on the affine space of admissible paths. The Euler--Lagrange equation of $L=\eta\dot I_i^2-\gamma\dot I_iY+\lambda\sigma^2I_i^2$ with $Y=\sum_{j\ne i}S_j$ is $\frac{d}{dt}(2\eta\dot I_i-\gamma Y)=2\lambda\sigma^2I_i$. Since $\dot Y=-\sum_{j\ne i}\dot I_j$, this is \eqref{eq:EL}, and for a convex functional it is necessary and sufficient.
+(ii) By (i), a profile is an equilibrium if and only if \eqref{eq:EL} holds for every $i$ with the boundary conditions. Let $M=\frac1N\sum_iI_i$ and $D_i=I_i-M$. Summing \eqref{eq:EL} over $i$ and using $\sum_i\sum_{j\ne i}\dot I_j=(N-1)\sum_j\dot I_j$ gives $2\eta\ddot M+\gamma(N-1)\dot M=2\lambda\sigma^2M$. Since $\sum_{j\ne i}\dot I_j=N\dot M-\dot I_i$, \eqref{eq:EL} minus the mean equation gives $2\eta\ddot D_i-\gamma\dot D_i=2\lambda\sigma^2D_i$. The boundary values are $M_0=\bar Q$, $D_{i,0}=Q_i-\bar Q$ and $M_T=D_{i,T}=0$. Each equation in \eqref{eq:md} has constant coefficients, and its characteristic roots are real with product $-\lambda\sigma^2/\eta<0$, so they are distinct. Hence a solution with zero boundary values, $a e^{r_1t}+be^{r_2t}$ with $a+b=0$ and $a(e^{r_1T}-e^{r_2T})=0$, vanishes, and each two-point problem has exactly one solution. The explicit form follows by solving the $2\times2$ linear system; the shifted exponential $e^{r_+(t-T)}$ avoids overflow.
+(iii) For $\lambda=0$ the roots are $-\beta$ and $0$, so $m=A+Be^{-\beta t}$, and the boundary conditions give the formula.
+\end{proof}
+
+\begin{proposition}[The cooperative solution and the cost of competition]\label{prop:planner}
+For any admissible profile, $\sum_iJ_i=\sum_i\int_0^T(\eta\dot I_i^2+\lambda_i\sigma^2I_i^2)\,dt+\frac\gamma2\big(\sum_iQ_i\big)^2$. A planner minimising total cost therefore lets every trader follow the stand-alone Almgren--Chriss schedule. For $N\ge2$, $\gamma>0$ and equal risk aversion, the Nash equilibrium of Theorem~\ref{thm:nash} differs from it, and its total cost is strictly higher.
+\end{proposition}
+
+\begin{proof}
+Since $\dot S_j=v_j$, $\sum_{i\ne j}v_iS_j=\frac{d}{dt}\sum_{i<j}S_iS_j$, so the cross terms integrate to $\sum_{i<j}Q_iQ_j$, which together with the own terms $\gamma Q_i^2/2$ gives $\frac\gamma2(\sum_iQ_i)^2$. The remainder separates across traders and is minimised by the Almgren--Chriss schedules. Their mean $M$ solves $\ddot M=\kappa^2M$ with $\dot M\neq0$, so $2\eta\ddot M+\gamma(N-1)\dot M-2\lambda\sigma^2M=\gamma(N-1)\dot M\neq0$ and it violates the mean equation in the proof of Theorem~\ref{thm:nash}. The planner's problem is strictly convex, so its optimum is unique and the Nash profile has strictly higher total cost.
+\end{proof}
+
+Permanent impact is therefore a fixed transfer for the group as a whole, and the race to sell first is pure waste. Figure~\ref{fig:nash} shows the symmetric equilibrium for $\gamma=10^{-6}$, so that one trader's whole order moves the price by $\gamma Q=1$ basis point. Competition accelerates liquidation: the inventory left at $T/4$ falls from $10.7$ contracts for $N=1$ to $3.2$ for $N=5$ and $0.0045$ for $N=20$. Models in which interaction enters only through a bilinear cost on trading rates predict the opposite, because there trading alongside others is penalised and every trader slows down. Each trader's cost relative to the cooperative solution rises by $0.4\%$ for $N=2$, $4.5\%$ for $N=5$, $12.9\%$ for $N=10$ and $24.6\%$ for $N=20$. For $\lambda=0$ and $N=5$, the risk-neutral traders of part (iii) still hold $13.5$ contracts at $T/4$, against $75$ under TWAP.
+
+We checked Theorem~\ref{thm:nash} against the exact equilibrium of the discretised game, in which each trader solves a quadratic programme over $n$ child orders. The maximal difference is $0.61$, $0.15$ and $0.038$ contracts for $n=100$, $400$ and $1600$ when $N=2$, and $3.8$, $0.88$ and $0.22$ when $N=10$, which is first-order convergence. Iterating best responses is not a reliable check here: for large $\gamma N$ the best-response map is not a contraction, and the damped iteration diverges.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_nash}
+\caption{Symmetric Nash equilibrium with permanent impact ($\gamma=10^{-6}$). Left: inventory per trader. Right: per-trader cost relative to the cooperative (Almgren--Chriss) solution, and the fraction of the order sold by $T/4$.}
+\label{fig:nash}
+\end{figure}
+
+\paragraph{Heterogeneous risk aversion} For general $\lambda_i$, \eqref{eq:EL} with $\lambda$ replaced by $\lambda_i$ is the linear system $\dot z=Cz$ for $z=(I,\dot I)$, with $C=\begin{psmallmatrix}0&\mathrm{Id}\\ D/(2\eta)&-G/(2\eta)\end{psmallmatrix}$, $D=\mathrm{diag}(2\lambda_i\sigma^2)$ and $G=\gamma(\bm1\bm1^\top-\mathrm{Id})$. Writing $\Phi=e^{CT}$ in $N\times N$ blocks, the equilibrium exists and is unique if and only if $\Phi_{12}$ is invertible, and then $\dot I_0=-\Phi_{12}^{-1}\Phi_{11}\bm Q$. This held in every case we computed; for equal $\lambda_i$ it reproduces Theorem~\ref{thm:nash} to $4\times10^{-10}$. With $N=5$, $\lambda_i\in\{0,0.01,0.05,0.10,0.20\}$ and $\gamma=10^{-6}$, every trader sells faster than alone (Figure~\ref{fig:hetero}). The inventories at $T/4$ are $33.4$, $16.5$, $3.2$, $0.08$ and $-0.96$ contracts, against $75$, $36.7$, $10.7$, $4.2$ and $1.1$ alone. Risk-tolerant traders are pulled forward the most: a risk-neutral trader who would sell at a constant rate alone sells two thirds of the order in the first quarter. The most risk-averse trader briefly oversells and buys back near the end, at prices depressed by the others, a mild form of the predatory behaviour of \citet{BrunnermeierPedersen2005}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{fig_hetero_nash}
+\caption{Heterogeneous Nash equilibrium (solid) and stand-alone Almgren--Chriss schedules (dotted), $N=5$, $\gamma=10^{-6}$.}
+\label{fig:hetero}
+\end{figure}
+
+\subsection{Mean-field limit}
+To keep the aggregate impact of the crowd fixed as it grows, let $\gamma=\tilde\gamma/N$. In the mean-field game a representative trader takes the average amount sold $\bar S_t$ as given and minimises $\int_0^T(\eta\dot I_t^2-\tilde\gamma\dot I_t\bar S_t+\lambda\sigma^2I_t^2)\,dt$; in equilibrium $\bar S$ is the average of the optimal sales. This is a deterministic linear--quadratic instance of the mean-field game of controls of \citet{CardaliaguetLehalle2018}, in which the price drifts with the average trading rate.
+
+\begin{theorem}[Mean-field equilibrium and convergence]\label{thm:mfg}
+The mean-field equilibrium is $I_{i,t}=\bar Q\,m^\infty_t+(Q_i-\bar Q)\,\dfrac{\sinh(\kappa(T-t))}{\sinh(\kappa T)}$, where $m^\infty$ solves $2\eta\ddot m+\tilde\gamma\dot m=2\lambda\sigma^2m$, $m_0=1$, $m_T=0$, and $\kappa=\sqrt{\lambda\sigma^2/\eta}$. The $N$-player equilibrium of Theorem~\ref{thm:nash} with $\gamma=\tilde\gamma/N$ satisfies $\sup_{i,t}|I^N_{i,t}-I_{i,t}|\le C\big(\bar Q+\max_i|Q_i-\bar Q|\big)/N$, with $C$ depending only on $(\eta,\tilde\gamma,\lambda,\sigma,T)$.
+\end{theorem}
+
+\begin{proof}
+The Euler--Lagrange equation of the representative problem is $2\eta\ddot I+\tilde\gamma\dot{\bar S}=2\lambda\sigma^2I$ with $\dot{\bar S}=-\dot{\bar I}$. Averaging and imposing consistency gives the equation for $m^\infty$, and subtracting it gives $\ddot D=\kappa^2D$ for the deviations, whose solution is the Almgren--Chriss shape. For the $N$-player game, \eqref{eq:md} becomes $2\eta\ddot m+\tilde\gamma(1-1/N)\dot m=2\lambda\sigma^2m$ and $2\eta\ddot d-(\tilde\gamma/N)\dot d=2\lambda\sigma^2d$. The solution of a two-point problem with constant coefficients and distinct real roots depends smoothly on the coefficients, through the explicit formula of Theorem~\ref{thm:nash}, uniformly in $t\in[0,T]$. Both coefficients differ from their limits by $\tilde\gamma/N$.
+\end{proof}
+
+In the limit, competition shifts the average schedule but no longer affects how a trader's deviation from the average is unwound: each trader's own permanent impact on the others is negligible. Figure~\ref{fig:mfg} illustrates the equilibrium for $1000$ traders with $Q_i\sim\mathcal N(100,5^2)$ and $\tilde\gamma=10^{-5}$. The maximal distance between the exact $N$-player equilibrium and the mean-field solution is $3.0$ contracts for $N=10$, $0.31$ for $N=100$ and $0.16$ for $N=200$, consistent with the $O(1/N)$ rate. In general mean-field games such rates require substantially more work \citep{Cardaliaguet2019,Lacker2016}; here they follow from the explicit solution.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_mfg}
+\caption{Mean-field equilibrium with permanent impact, $\tilde\gamma=10^{-5}$. Left: 60 of 1000 trajectories, their mean, and the Almgren--Chriss schedule. Right: sup-distance between the exact $N$-player Nash equilibrium and the mean-field solution.}
+\label{fig:mfg}
+\end{figure}
+
+\section{Reinforcement learning against the benchmarks}\label{sec:drl}
+
+\subsection{The single-agent problem under stochastic volatility}\label{sec:drl_single}
+We implement the MDP of Section~\ref{sec:mdp} with $n=50$ steps. The price follows $P_{k+1}=P_k+\sigma_{t_k}\sqrt{\Delta t}\,Z_k$ with $\sigma_t^2=\sigma^2V_t/\theta$, where $V$ is a CIR variance process \citep{Heston1993,CIR1985}, $dV_s=\kappa_V(\theta-V_s)\,ds+\xi\sqrt{V_s}\,dB_s$ in calendar time, with $(\kappa_V,\theta,\xi,\rho)=(3.5,0.04,0.3,-0.65)$, $\rho$ its correlation with the price, and $V_0$ drawn from the stationary Gamma law, so that volatility differs from one episode to the next; the CIR process is simulated by full-truncation Euler in calendar time \citep{Lord2010,Glasserman2004}. The observation is $(I_k/Q,\ t_k/T,\ \sigma_{t_k}/\sigma)$, the action is the fraction $a_k\in[0,1]$ of current inventory sold, the reward is $-c_k/V(0,Q)$ with $c_k$ from \eqref{eq:stagecost}, and the final step liquidates. Training uses $2\times10^4$ simulated paths; evaluation uses $2000$ independently simulated held-out paths, on which all methods are run with common random numbers.
+
+\paragraph{Benchmarks} \emph{TWAP} sells $1/(n-k)$ of the remaining inventory at step $k$. \emph{AC} applies the optimal fraction implied by \eqref{eq:AC} with the long-run volatility, re-solved from the current inventory at each step. \emph{AC-adaptive} does the same with $\kappa$ computed from the current local volatility $\sigma_{t_k}$, a frozen-coefficient approximation to the optimal policy under stochastic volatility \citep[cf.][]{Almgren2012}.
+
+\paragraph{Agent} PPO \citep{schulman2017proximal} with generalised advantage estimation \citep{Schulman2016GAE}, as implemented in Stable-Baselines3 \citep{Raffin2021}, with separate $64\times64$ actor and critic networks, learning rate $3\times10^{-4}$, $2048$ steps per update, minibatch $256$, $10$ epochs, $\gamma=1$, GAE parameter $0.95$, clip range $0.2$ and no entropy bonus; $10^6$ environment steps; seeds $0,1,2$.
+
+We do not claim convergence guarantees for PPO with neural-network function approximation. Error-propagation bounds for approximate dynamic programming \citep{munos2008finite,farahmand2010error} apply to fitted value iteration, not to policy-gradient methods. We assess the learned policy against the benchmarks above.
+
+\paragraph{Results}
+Table~\ref{tab:ppo} reports the mean of the per-path objective $\sum_kc_k$ (the empirical counterpart of \eqref{eq:cost}), the mean and standard deviation of the shortfall in basis points, and the time-averaged inventory. The mean shortfall is dominated by price noise (standard deviation of more than 40 bps against differences between methods of a fraction of a basis point) and is not informative for ranking strategies. We therefore compare methods by the objective, using paired tests on common paths.
+
+\begin{table}[t]
+\centering
+\caption{Held-out performance (2000 paths; mean over three seeds; for PPO the range across seeds is in brackets). Objective in units of $10^{-2}$; lower is better. Paired differences are PPO minus benchmark, pooled across seeds.}
+\label{tab:ppo}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & Objective ($\times10^{-2}$) & Mean IS (bps) & Std IS (bps) & Avg.\ inventory (\%) \\
+\midrule
+TWAP & 6.6830 & 1.77 & 115.8 & 51.0 \\
+AC (static) & 2.0400 & 1.91 & 43.7 & 12.2 \\
+AC-adaptive & 1.9569 & 1.75 & 42.5 & 13.7 \\
+PPO & 1.9587 [1.9540, 1.9630] & 1.76 & 42.0 & 13.1 \\
+\midrule
+\multicolumn{5}{l}{PPO $-$ AC (static): $-0.0813\times10^{-2}$ (95\% CI $[-0.0842,-0.0784]\times10^{-2}$; -4.0\%; paired $t=-55.1$, $p<10^{-10}$)} \\
+\multicolumn{5}{l}{PPO $-$ AC-adaptive: $+0.0018\times10^{-2}$ (95\% CI $[+0.0018,+0.0019]\times10^{-2}$; +0.1\%; paired $t=60.0$, $p<10^{-10}$)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+PPO learns within about $2\times10^5$ steps and then stabilises (Figure~\ref{fig:ppo}, left). Pooled over seeds, its objective is 4.0\% lower than that of the static Almgren--Chriss schedule and 0.1\% higher than that of the volatility-adaptive rule; both differences are statistically significant because of the large number of paired paths, but the second is economically negligible. The learned inventory paths are front-loaded and close to the closed-form schedule (Figure~\ref{fig:ppo}, right). The policy sells a larger fraction when volatility is high (Figure~\ref{fig:policy}); this is the qualitative response of the adaptive Almgren--Chriss rule, which explains why PPO improves on the static schedule but not on the adaptive one. In this environment PPO does about as well as the adaptive Almgren--Chriss rule, which takes one line of code.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{fig_ppo_learning}\hfill
+\includegraphics[width=0.49\textwidth]{fig_ppo_trajectories}
+\caption{Left: held-out objective of PPO during training (three seeds, $\pm2$ s.e.) and benchmark levels. Right: mean inventory paths with 5--95\% bands on held-out scenarios, and the closed-form schedule \eqref{eq:AC}.}
+\label{fig:ppo}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{fig_ppo_policy}
+\caption{Fraction of inventory sold by the learned policy (seed 0) as a function of time and relative volatility, evaluated at the inventory of the Almgren--Chriss path.}
+\label{fig:policy}
+\end{figure}
+
+
+\subsection{Learning a best response in the game}\label{sec:drl_game}
+A learner in a multi-agent market faces opponents whose strategies it does not know. Theorem~\ref{thm:nash} gives a sharp test of whether it can respond to them optimally. We fix $N=5$, $\gamma=10^{-6}$ and the parameters of Section~\ref{sec:control}, and let one trader learn while the other four follow a fixed schedule. In the discretised game with $n=50$ steps the price before step $k$ is $P_0-\gamma$ times everything sold before $k$, and the learner's stage cost is
+\[
+\eta\frac{x_k^2}{\Delta t}+\gamma x_k\Big(\sum_{l<k}x_l+\sum_{l<k}y_l\Big)+\lambda\sigma^2I_{k+1}^2\Delta t,
+\]
+where $y_l$ are the opponents' sales. Price noise has mean zero and does not change this expected cost, so the environment is deterministic. The observation is $(I_k/Q,\,t_k)$ and the action, as before, is the fraction of current inventory sold. The exact best response is the solution of a convex quadratic programme, which we solve over sell-only schedules to match the agent's action space. We use the same PPO configuration as in Section~\ref{sec:drl_single}, with $3\times10^5$ steps and seeds $0,1,2$, in two scenarios:
+\begin{itemize}[leftmargin=*]
+\item \emph{Opponents play Nash.} The opponents follow the equilibrium of the discretised game. Its best response is the equilibrium schedule itself (to $10^{-13}$ contracts), so an agent that best-responds well must recover the Nash schedule.
+\item \emph{Opponents ignore the game.} The opponents follow the stand-alone Almgren--Chriss schedule, and the best response exploits them by selling ahead.
+\end{itemize}
+
+Table~\ref{tab:ppo_game} reports the objective relative to the exact best response. Against Nash opponents, PPO is within 0.14\% of the optimum on average (at most 0.22\% across seeds), whereas a trader who ignores the game and plays Almgren--Chriss is 6.77\% worse and TWAP 143.2\% worse. The learned inventory path stays within 2.74 contracts of the Nash schedule (Figure~\ref{fig:ppo_game}). Against opponents who play Almgren--Chriss, PPO is within 0.27\% of the best response, while playing Almgren--Chriss oneself costs 7.10\% and playing the Nash schedule 0.35\%. The agent thus learns to sell ahead of naive opponents, and, when the opponents play the equilibrium, has no profitable deviation from it, which is the Nash property checked from the learner's side. The test is one-sided: it shows that PPO can best-respond, not that learners converge to the equilibrium. Section~\ref{sec:drl_dynamics} takes up that question.
+
+\begin{table}[t]
+\centering
+\caption{PPO as a best-responder in the permanent-impact game ($N=5$, $\gamma=10^{-6}$, $n=50$). Objective relative to the exact sell-only best response (\%, lower is better); PPO: mean over three seeds, maximum in brackets; last column: largest distance of the PPO inventory path from the best response (contracts, mean over seeds).}
+\label{tab:ppo_game}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Opponents play & PPO & Nash schedule & Almgren--Chriss & TWAP & $\sup|I^{\rm PPO}-I^{\rm BR}|$ \\
+\midrule
+Nash & 0.14 [0.22] & 0 & 6.77 & 143.2 & 2.74 \\
+Almgren--Chriss & 0.27 [0.41] & 0.35 & 7.10 & 165.6 & 2.92 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_ppo_game}
+\caption{Inventory paths learned by PPO (three seeds) in the permanent-impact game, against the exact best response and the stand-alone Almgren--Chriss schedule. Left: the opponents play the Nash equilibrium, whose best response is the equilibrium itself. Right: the opponents play Almgren--Chriss.}
+\label{fig:ppo_game}
+\end{figure}
+
+\input{learning_dynamics}
+
+%===================================================================
+\section{Conclusion}\label{sec:conclusion}
+
+When several risk-averse traders liquidate through a common price, the open-loop Nash equilibrium is unique and explicit, with heterogeneous risk aversion reducing to a linear boundary-value problem. Competition accelerates selling, and since permanent impact is a fixed transfer for the group, the acceleration is a pure loss relative to cooperation. Scaling impact by the number of traders gives an explicit mean-field limit, reached at rate $O(1/N)$.
+
+These solutions are benchmarks. A standard PPO agent best-responds almost optimally in the game, recovering the equilibrium when its opponents play it and exploiting them when they do not, and fictitious play with PPO best responses reaches an approximate equilibrium. In the single-agent problem with stochastic volatility it improves on the static Almgren--Chriss schedule, but a one-line volatility-adaptive rule does as well. In both cases the explicit solutions show how far the learner is from optimal, which a backtest alone cannot.
+
+Several extensions follow. Our learning dynamics are symmetric and synchronous; asynchronous independent learners, heterogeneous agents and closed-loop policies can be tested against Theorem~\ref{thm:nash} and the heterogeneous solution in the same way. The game with transient impact \citep{SchiedZhang2019} or closed-loop strategies is less tractable but closer to markets. Finally, learning environments should be calibrated to realistic volatility and impact; the companion paper \citep{MahomaneTails2026} shows that both differ substantially from the illustrative values common in the literature, including ours.
+
+%===================================================================
+\section*{Data and code availability}
+All figures and numbers in this paper are produced by the code at \url{https://github.com/Nube1/Deep-Reinforcement-Learning-for-OR}: \texttt{scripts/make\_figures.py} (Sections~\ref{sec:control}--\ref{sec:game}), \texttt{scripts/train\_ppo.py} and \texttt{scripts/make\_ppo\_figures.py} (Section~\ref{sec:drl_single}), \texttt{scripts/train\_ppo\_game.py} (Section~\ref{sec:drl_game}) and \texttt{scripts/ppo\_multiagent.py} (Section~\ref{sec:drl_dynamics}). Each result is registered under an experiment identifier in \texttt{experiments.yaml} (B1: Section~\ref{sec:game}; B2: Section~\ref{sec:drl_single}; B3: Section~\ref{sec:drl_game}; B4--B5: Section~\ref{sec:drl_dynamics}), and \texttt{make paperB} reproduces the ones that run in minutes; the others run in the repository's \emph{Experiments} workflow.
+
+\section*{Use of generative AI}
+Generative AI tools were used to assist with drafting, language editing and code. The authors checked all derivations and reran all code, and take full responsibility for the content.
+
+\section*{Declaration of competing interest}
+The authors report no competing interests.
+
+\section*{Funding}
+This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
+
+\bibliography{references}
+\end{document}

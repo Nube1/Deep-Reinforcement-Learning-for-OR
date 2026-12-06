@@ -21,7 +21,7 @@ Information: c_hat, sigma_bar, the window volume forecast and the risk aversion
 use only the first (estimation) half of each instrument's days; realized costs in
 the second half use that day's realized sigma_D, V_D and bar volumes.
 
-Strategies: TWAP; AC with the linear-equivalent eta_eq = c_hat (the linear
+Strategies: TWAP; VWAP on the ex-ante (estimation-half) volume profile of the slot; AC with the linear-equivalent eta_eq = c_hat (the linear
 coefficient that prices a TWAP like the square-root law); AC re-solved each step
 with ex-ante volatility; the static optimum under power-3/2 cost
 (execdrl.model.power_impact_optimum).  Risk aversion is set per instrument so that
@@ -141,12 +141,19 @@ for d in sorted(glob.glob(os.path.join(args.root, "*_5m"))):
     VD_bar = float(np.mean([w["VD"] for w in est]))
     Vslot = pd.Series({s: np.median([w["vol"].sum() for w in est if w["slot"] == s]) for s in {w["slot"] for w in est}})
     s2w = float(np.mean([w["rv"] for w in est]))
+    # ex-ante intraday volume profile per slot (median bar share), for VWAP
+    prof = {}
+    for s_ in {w["slot"] for w in est}:
+        sh = np.array([w["vol"] / w["vol"].sum() for w in est if w["slot"] == s_])
+        pr = np.median(sh, axis=0)
+        prof[s_] = pr / pr.sum()
+    flat = np.full(N_STEP, 1.0 / N_STEP)
     summary[sym] = dict(days=len(days), test_windows=len(test), sigma_D_bps=1e4 * sig_bar, V_D=VD_bar,
                         window_share_of_day=float(Vslot.median() / VD_bar), configs={})
     for Y in args.Y:
         for phi in args.phi:
             for kT in args.kappaT:
-                res = {s: [] for s in ["TWAP", "AC_linear", "AC_adaptive", "Power_opt"]}
+                res = {s: [] for s in ["TWAP", "VWAP", "AC_linear", "AC_adaptive", "Power_opt"]}
                 imp = {s: [] for s in res}
                 c_hats = []
                 for w in test:
@@ -160,6 +167,7 @@ for d in sorted(glob.glob(os.path.join(args.root, "*_5m"))):
                     xpow = -np.diff(Ipow)
                     sch = {
                         "TWAP": lambda k, I, w: I / (N_STEP - k),
+                        "VWAP": lambda k, I, w, pr=prof.get(w["slot"], flat): pr[k],
                         "AC_linear": lambda k, I, w, kap=kap: ac_frac(k, kap) * I,
                         "AC_adaptive": lambda k, I, w, lam=lam, c=c_hat: ac_frac(
                             k, np.sqrt(lam * (w["trail"][k] if np.isfinite(w["trail"][k]) else s2w) / c)) * I,
@@ -204,7 +212,7 @@ ax[0].set_xticks(range(len(syms)), syms)
 ax[0].set(ylabel="TWAP impact cost (bps)", title=f"Square-root law, Y={args.Y[-1]}: calibrated cost")
 ax[0].legend(fontsize=8)
 sub = pooled[(pooled.Y == args.Y[-1]) & (pooled.strategy != "TWAP")]
-for s, mk in zip(["AC_linear", "AC_adaptive", "Power_opt"], "osd"):
+for s, mk in zip(["VWAP", "AC_linear", "AC_adaptive", "Power_opt"], "^osd"):
     for kT, ls in zip(args.kappaT, ["-", "--"]):
         q = sub[(sub.strategy == s) & (sub.kT == kT)]
         ax[1].plot(100 * q.phi, q.objective_vs_twap_pct, marker=mk, ls=ls, label=f"{s}, $\\kappa T$={kT:g}")
