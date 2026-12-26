@@ -32,7 +32,7 @@ Each result has an identifier, registered in [`experiments.yaml`](experiments.ya
 | A4–A6 | A | Source of the tails: horizon, time of day, jumps | local, from committed results |
 | A7 | A | Long sample 2019–2025 (Dukascopy, five markets) | CI: *Long-history backtest* |
 | A8 | A | Heston parameters estimated from daily realized variance, against the data | local, ~5 min, from committed results |
-| A9 | A | Scheduled announcements (FOMC, petroleum report) and the volatility bursts; the FOMC dates in `calendars/` still need checking against the Federal Reserve calendar | local, from committed results |
+| A9 | A | Scheduled announcements (FOMC, petroleum report) and the volatility bursts | local, from committed results |
 | B1 | B | Permanent-impact game: Nash equilibrium, heterogeneous risk aversion, mean-field limit | local, ~30 s |
 | B2 | B | PPO in the single-agent problem under Heston volatility | CI: *Experiments* |
 | B3 | B | PPO as a best-responder in the game | local, ~1 h |

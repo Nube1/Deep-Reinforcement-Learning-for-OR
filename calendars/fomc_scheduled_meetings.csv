@@ -1,7 +1,8 @@
 # Scheduled FOMC meetings: date of the policy statement (14:00 New York time; press conference 14:30).
 # Unscheduled actions (3 and 15 March 2020) are left out, and so is the cancelled meeting of 17-18 March 2020.
-# NOT YET VERIFIED: dates were entered from memory and checked only against volatility in the price data.
-# Check every date against the Federal Reserve Board meeting calendar before the results are published.
+# Checked on 26 December 2026: the 2019-2025 dates and 28 October 2026 agree with a published listing of FOMC meetings.
+# The other 2026 dates were not checked and enter no result reported in the paper.
+# Official source: https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm
 date
 2019-01-30
 2019-03-20
