@@ -31,6 +31,8 @@ Each result has an identifier, registered in [`experiments.yaml`](experiments.ya
 | A3 | A | Impact calibrated to the square-root law; TWAP, VWAP, linearised AC, adaptive AC, concave optimum | needs raw bars |
 | A4–A6 | A | Source of the tails: horizon, time of day, jumps | local, from committed results |
 | A7 | A | Long sample 2019–2025 (Dukascopy, five markets) | CI: *Long-history backtest* |
+| A8 | A | Heston parameters estimated from daily realized variance, against the data | local, ~5 min, from committed results |
+| A9 | A | Scheduled announcements (FOMC, petroleum report) and the volatility bursts; the FOMC dates in `calendars/` still need checking against the Federal Reserve calendar | local, from committed results |
 | B1 | B | Permanent-impact game: Nash equilibrium, heterogeneous risk aversion, mean-field limit | local, ~30 s |
 | B2 | B | PPO in the single-agent problem under Heston volatility | CI: *Experiments* |
 | B3 | B | PPO as a best-responder in the game | local, ~1 h |
@@ -38,6 +40,7 @@ Each result has an identifier, registered in [`experiments.yaml`](experiments.ya
 | B5, B5b | B | Robustness over N and γ; action-parametrisation fix | CI / local |
 | B6 | B | Game checks and sensitivity: conditioning, cost of competition vs κT, mean-field cost | local, ~1 min |
 | B7 | B | Exact optimum of the Heston learning problem (1-D Riccati recursion) vs PPO | local, ~1 min |
+| B8 | B | Closed-form cost ratio, unequal sizes, discrete against continuous objective, adaptive rule under faster variance | local, seconds |
 
 The CI workflows (Actions → *Experiments*, *Long-history backtest (Dukascopy)*) commit only results and figures.
 

@@ -1,6 +1,6 @@
 # Paper B: Execution games with permanent price impact: explicit equilibria, mean-field limit and benchmarks for reinforcement learning
 
-Target: *SIAM Journal on Financial Mathematics* (alternative: *Mathematics and Financial Economics*). Experiments **B1–B5** in `../../experiments.yaml`.
+Target: *Applied Mathematical Finance* (alternative: *Mathematics and Financial Economics*). Experiments **B1–B8** in `../../experiments.yaml`.
 
 | Section | Content | Experiment |
 |---|---|---|

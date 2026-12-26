@@ -1,6 +1,6 @@
 # Paper A: Fat tails in the cost of optimal execution: stochastic volatility, tail risk and intraday evidence
 
-Target: *Applied Mathematical Finance*. Experiments **A1–A7** in `../../experiments.yaml`.
+Target: *The North American Journal of Economics and Finance*. Experiments **A1–A9** in `../../experiments.yaml`.
 
 | Section | Content | Experiment |
 |---|---|---|
