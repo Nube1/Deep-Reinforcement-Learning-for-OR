@@ -52,6 +52,20 @@ A7:
   run: workflow "Long-history backtest (Dukascopy)"
   outputs: [results/long/backtest_summary_5m.json, results/long/backtest_summary_1m.json]
   where: ci
+A8:
+  paper: A
+  title: Heston parameters estimated from daily realized variance; the three scalings simulated under the fitted model
+  run: python scripts/paperA_identification.py
+  outputs: [results/paperA_identification.json]
+  needs: [A2, A7]
+  where: local
+A9:
+  paper: A
+  title: Do scheduled announcements explain the bursts? FOMC and petroleum-report windows, calendar-aware scaling
+  run: python scripts/paperA_identification.py
+  outputs: [results/paperA_identification.json]
+  needs: [A2, A7]
+  where: local
 
 B1:
   paper: B
