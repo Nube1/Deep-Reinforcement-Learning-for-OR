@@ -36,8 +36,11 @@
 \begin{frontmatter}
 \title{Execution Games with Permanent Price Impact: Explicit Equilibria, Mean-Field Limit and Benchmarks for Reinforcement Learning}
 
-\author{R.~R.~M.~Mahomane}
-\address{School of Pathology, Division of Molecular Medicine and Haematology, Faculty of Health Sciences, University of the Witwatersrand, 1 Jan Smuts Avenue, Braamfontein, Johannesburg 2000, South Africa}
+\author[wits]{R.~R.~M.~Mahomane\corref{cor}}\ead{0716438x@students.wits.ac.za}
+\author[unam]{S.~M.~Nuugulu}\ead{snuugulu@unam.na}
+\cortext[cor]{Corresponding author}
+\address[wits]{School of Pathology, Division of Molecular Medicine and Haematology, Faculty of Health Sciences, University of the Witwatersrand, 1 Jan Smuts Avenue, Braamfontein, Johannesburg 2000, South Africa}
+\address[unam]{Department of Computing, Mathematical and Statistical Sciences, University of Namibia, Windhoek 13301, Namibia}
 
 \begin{abstract}
 We study liquidation by $N$ risk-averse traders whose sales move a common price through permanent impact, in the setting of \citet{CarlinLoboViswanathan2007} extended to risk aversion and to traders of different sizes. We prove that the open-loop Nash equilibrium exists and is unique for arbitrary sizes and risk aversions, give it in closed form when risk aversions are equal, and as the solution of a linear boundary-value problem otherwise. With equal sizes and risk aversions, competition makes every trader sell faster than alone. When traders differ, those who are smaller or more risk averse can sell past zero, go short and buy back from the price pressure of the others. Because permanent impact is a fixed transfer for the group, the cooperative solution is the Almgren--Chriss schedule for each trader, and the race to sell first raises each trader's cost relative to the cooperative solution, by 4.5\% with five traders and 25\% with twenty in our main calibration, where the impact of each trader is held fixed. If instead the impact of each trader is divided by the number of traders, the equilibrium converges to an explicit mean-field limit at rate $O(1/N)$, in which competition costs each trader 15.5\% more than cooperation. The explicit solutions make the game a benchmark for learning algorithms. A proximal policy optimisation agent that best-responds to opponents playing the equilibrium recovers it to within 0.22\% of the optimal objective of the discretised game, against 6.77\% for a trader who ignores the game, and it learns to exploit opponents who do. When every trader learns in this way, the population converges from the naive schedule to an approximate equilibrium in a few rounds. In the single-agent problem under Heston volatility, where we compute the exact optimum, the same algorithm is within 0.1\% of it on average and 0.2\% in the worst of three runs. A volatility-adaptive Almgren--Chriss rule is optimal to within $10^{-5}$ there, so PPO cannot improve on it; when variance reverts within a day the rule is still within 0.3\%. All numbers and figures are produced by public code.
@@ -377,10 +380,10 @@ All figures and numbers in this paper are produced by the code at \url{https://g
 \end{sloppypar}
 
 \section*{Use of generative AI}
-Generative AI tools were used to assist with drafting, language editing and code. The author checked all derivations and reran all code, and takes full responsibility for the content.
+Generative AI tools were used to assist with drafting, language editing and code. The authors checked all derivations and reran all code, and take full responsibility for the content.
 
 \section*{Declaration of competing interest}
-The author reports no competing interests.
+The authors report no competing interests.
 
 \section*{Funding}
 This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.

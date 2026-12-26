@@ -37,8 +37,11 @@
 \begin{frontmatter}
 \title{Fat Tails in the Cost of Optimal Execution: Stochastic Volatility, Tail Risk and Intraday Evidence}
 
-\author{R.~R.~M.~Mahomane}
-\address{School of Pathology, Division of Molecular Medicine and Haematology, Faculty of Health Sciences, University of the Witwatersrand, 1 Jan Smuts Avenue, Braamfontein, Johannesburg 2000, South Africa}
+\author[wits]{R.~R.~M.~Mahomane\corref{cor}}\ead{0716438x@students.wits.ac.za}
+\author[unam]{S.~M.~Nuugulu}\ead{snuugulu@unam.na}
+\cortext[cor]{Corresponding author}
+\address[wits]{School of Pathology, Division of Molecular Medicine and Haematology, Faculty of Health Sciences, University of the Witwatersrand, 1 Jan Smuts Avenue, Braamfontein, Johannesburg 2000, South Africa}
+\address[unam]{Department of Computing, Mathematical and Statistical Sciences, University of Namibia, Windhoek 13301, Namibia}
 
 \begin{abstract}
 Execution algorithms are designed and assessed by the mean and variance of the implementation shortfall, but risk managers are most concerned with its tail. We study the distribution of the shortfall of a deterministic liquidation schedule such as the Almgren--Chriss solution. Under Heston stochastic volatility the shortfall is a normal variance mixture, and we give its excess kurtosis in closed form. The formula separates two sources of fat tails. Variation of volatility within a 30-minute execution window contributes almost nothing, of order $h$ in the horizon $h$, whereas variation of the volatility level from one execution to the next yields excess kurtosis close to $3\xi^2/(2\kappa\theta)$. We prove that the conditional value-at-risk of the shortfall exceeds that of a Gaussian with the same variance by a factor that diverges in the tail, and give the exact excess kurtosis under rough fractional stochastic volatility. We then confront the theory with intraday futures data. \marketsummary{} \marketlong{} \marketimpact{} All numbers and figures are produced by public code.
@@ -224,10 +227,10 @@ All figures and numbers in this paper are produced by the code at \url{https://g
 \end{sloppypar}
 
 \section*{Use of generative AI}
-Generative AI tools were used to assist with drafting, language editing and code. The author checked all derivations and reran all code, and takes full responsibility for the content.
+Generative AI tools were used to assist with drafting, language editing and code. The authors checked all derivations and reran all code, and take full responsibility for the content.
 
 \section*{Declaration of competing interest}
-The author reports no competing interests.
+The authors report no competing interests.
 
 \section*{Funding}
 This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
