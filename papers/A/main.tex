@@ -69,7 +69,7 @@ Section~\ref{sec:literature} reviews related work, Section~\ref{sec:control} set
 %===================================================================
 \section{Related literature}\label{sec:literature}
 
-The foundations of optimal execution were laid by \citet{BertsimasLo1998} and \citet{Almgren2001}. Transient impact with order-book resilience was introduced by \citet{Obizhaeva2013}; general order-book shapes are treated in \citet{Schied2010}; nonlinear impact in \citet{AlmgrenNonlinear2003}; stochastic liquidity and volatility in \citet{Almgren2012}. \citet{LorenzAlmgren2011} show that adaptive strategies can strictly improve the static mean--variance frontier. \citet{Gatheral2010} derives no-dynamic-arbitrage restrictions on the shape and decay of impact; \citet{GatheralSchied2011} solve the Almgren--Chriss problem under geometric Brownian motion; \citet{SchiedSchoneborn2009} show how the form of risk aversion shapes the dynamics of optimal liquidation; \citet{GueantLehalleTapia2012} treat liquidation with limit orders; and \citet{CarteaJaimungal2016} incorporate order flow. Textbook treatments of execution and market making via Hamilton--Jacobi--Bellman (HJB) equations are given by \citet{Cartea2015}, \citet{Gueant2016} and \citet{lehalle2012dealing}, and \citet{Gould2013} survey limit order books. On the choice of risk criterion, \citet{Forsyth2012} and \citet{Tse2013} compare the time-consistent mean--quadratic-variation criterion with pre-commitment mean--variance, and \citet{BasakChabakauri2010} characterise time-consistent dynamic mean--variance strategies. Empirically, the average cost of a metaorder grows like the square root of its size \citep{Almgren2005,Toth2011,Bucci2019,Bouchaud2018}.
+The mean--variance approach to execution starts with \citet{BertsimasLo1998} and \citet{Almgren2001}. Later work has changed the impact model, with resilient order books \citep{Obizhaeva2013,Schied2010}, nonlinear impact \citep{AlmgrenNonlinear2003} and no-arbitrage limits on impact decay \citep{Gatheral2010}, and the price model \citep{GatheralSchied2011,Almgren2012,CarteaJaimungal2016}. \citet{Cartea2015}, \citet{Gueant2016} and \citet{lehalle2012dealing} give textbook accounts, and \citet{GueantLehalleTapia2012} and \citet{Gould2013} cover limit orders and order books. A second strand asks how risk should enter the objective: through the form of risk aversion \citep{SchiedSchoneborn2009}, through adaptive strategies \citep{LorenzAlmgren2011}, or through criteria that remain consistent over time \citep{BasakChabakauri2010,Forsyth2012,Tse2013}. In most of this work risk means variance. We take the schedule as given and study the whole distribution of its cost. Empirically, the average cost of a metaorder grows like the square root of its size \citep{Almgren2005,Toth2011,Bucci2019,Bouchaud2018}.
 
 Stochastic volatility in the sense of \citet{Heston1993} uses the square-root process of \citet{CIR1985}. Normal variance mixtures as a model of fat-tailed returns go back to \citet{Clark1973}, and the stylised facts they aim to reproduce are reviewed by \citet{Cont2001}. Returns standardised by realized volatility are close to Gaussian \citep{Andersen2001}, while jumps \citep{BNS2004} and scheduled announcements \citep{Andersen2003} produce short-lived bursts. Volatility is rough in the sense of \citet{GatheralJaissonRosenbaum2018}, with consequences for pricing studied by \citet{BayerFrizGatheral2016} and \citet{ElEuchRosenbaum2019}; Section~\ref{sec:rough} uses the rough fractional stochastic volatility (RFSV) specification. Risk measures beyond variance, in particular CVaR \citep{Artzner1999,RockafellarUryasev2000}, have been used in execution mainly as objectives; we use them to describe the distribution of the cost of a given schedule.
 
@@ -77,23 +77,11 @@ Stochastic volatility in the sense of \citet{Heston1993} uses the square-root pr
 \section{Setting}\label{sec:control}
 
 \subsection{Model}\label{sec:model}
-Fix a horizon $T>0$ and a filtered probability space $(\Omega,\mathcal F,(\mathcal F_t)_{t\in[0,T]},\mathbb P)$ satisfying the usual conditions and supporting a Brownian motion $W$. Throughout the paper time is measured in units of the execution horizon, so $T=1$, and the arrival price is normalised to $P_0=1$; a shortfall of $x$ price units on an order of $Q$ contracts therefore equals $10^4x/Q$ basis points.
-
-The trader holds $I_0=Q>0$ contracts and sells at rate $v_t$, so that
-\begin{equation}\label{eq:inventory}
-dI_t=-v_t\,dt,\qquad I_0=Q,\qquad I_T=0 .
-\end{equation}
-The unaffected mid-price is a martingale $dP_t=\sigma_t\,dW_t$, where $\sigma_t\equiv\sigma$ is constant unless stated otherwise. Each sale incurs linear temporary impact, so that the execution price is $\tilde P_t=P_t-\eta v_t$ with $\eta>0$. We do not include permanent impact in the single-agent problem: for a single trader, linear permanent impact $\gamma\int_0^t v_s\,ds$ adds the strategy-independent amount $\gamma Q^2/2$ to the cost \citep{Almgren2001} and so does not affect the optimal strategy.
-
-The admissible controls are
-\[
-\mathcal A=\Big\{v \text{ progressively measurable}:\ \E\!\int_0^T v_t^2\,dt<\infty,\ \int_0^T v_t\,dt=Q \text{ a.s.}\Big\}.
-\]
-The implementation shortfall, i.e.\ the arrival value of the position minus the cash received, is
+We use the standard single-trader model; the companion paper \citep{MahomaneGames2026} treats its control problem in detail. A trader sells $Q$ contracts over $[0,T]$ at rate $v_t$. The inventory satisfies $\dot I_t=-v_t$ with $I_0=Q$ and $I_T=0$, where $v$ is progressively measurable and $\E\int_0^Tv_t^2\,dt<\infty$. The mid-price is a martingale, $dP_t=\sigma_t\,dW_t$ for a Brownian motion $W$, with $\sigma_t\equiv\sigma$ unless stated otherwise, and the trader receives $\tilde P_t=P_t-\eta v_t$ with $\eta>0$. Permanent impact is left out because it adds a constant to a single trader's cost \citep{Almgren2001}. The quantity we study is the implementation shortfall, which after integration by parts is
 \begin{equation}\label{eq:IS}
-\IS(v)=QP_0-\int_0^T v_t\tilde P_t\,dt=\eta\int_0^T v_t^2\,dt-\int_0^T I_t\,dP_t,
+\IS(v)=QP_0-\int_0^T v_t\tilde P_t\,dt=\eta\int_0^T v_t^2\,dt-\int_0^T I_t\,dP_t .
 \end{equation}
-where the second equality follows from integration by parts and $I_T=0$.
+We measure time in units of the horizon, so that $T=1$, and prices in units of the arrival price, so that $P_0=1$. A shortfall of $x$ is then $10^4x/Q$ basis points.
 
 \subsection{The Almgren--Chriss schedule}\label{sec:objective}
 Following \citet{Almgren2012}, the trader minimises the risk-adjusted cost
@@ -106,14 +94,7 @@ I^*_t=Q\,\frac{\sinh(\kappa(T-t))}{\sinh(\kappa T)},\qquad \kappa=\sqrt{\lambda\
 \end{equation}
 Everything in Section~\ref{sec:distribution} applies to any deterministic schedule; \eqref{eq:AC} and TWAP ($I_t=Q(1-t/T)$) are the leading examples.
 
-With the parameters used throughout ($\eta=2.5\times10^{-7}$, $\lambda=0.05$, $\sigma=0.02$, $Q=100$, all in horizon units) we have $\kappa T=8.94$. The optimal schedule is strongly front-loaded: $I^*_{T/4}=10.7$ and $I^*_{T/2}=1.1$ contracts (Figure~\ref{fig:ac}). These values are illustrative; Section~\ref{sec:market} shows that for liquid futures the 30-minute volatility is about an order of magnitude smaller, which makes the schedule much closer to TWAP.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{fig_ac_solution}
-\caption{Almgren--Chriss solution \eqref{eq:AC} with $\kappa T=8.94$ ($\eta=2.5\times10^{-7}$, $\lambda=0.05$, $\sigma=0.02$, $Q=100$, time in units of the horizon). Left: inventory; right: trading rate. TWAP is shown for comparison.}
-\label{fig:ac}
-\end{figure}
+For numerical illustrations we take $\eta=2.5\times10^{-7}$, $\lambda=0.05$, $\sigma=0.02$ and $Q=100$, which gives $\kappa T=8.94$. This is a strongly front-loaded schedule: about nine tenths of the order is sold in the first quarter of the horizon. Section~\ref{sec:market} shows that 30-minute volatility in liquid futures is about an order of magnitude smaller, so that realistic schedules are much closer to TWAP.
 
 \section{The distribution of execution costs}\label{sec:distribution}
 
