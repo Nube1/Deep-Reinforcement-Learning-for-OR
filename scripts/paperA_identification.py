@@ -56,17 +56,23 @@ def block_var(x):
     return 2 * (x - 1 + np.exp(-x)) / x ** 2
 
 
-def fit_heston(d, L, gap):
+def day_table(d):
+    """Daily mean realized variance per contract (contract mean 1) with its next-day value."""
     p = d.groupby(["sym", "day"]).agg(v=("rv", "mean"), k=("rv", "size"), m=("m", "first")).reset_index()
     p = p[p.k == p.k.max()].copy()
-    noise = 2.0 / (p.k.iloc[0] * p.m.iloc[0])
-    p["x"] = p.v / p.groupby("sym").v.transform("mean")
-    obs = p.x.var()
-    cv2_day = (obs - noise) / (1 + noise)
     days = sorted(d.day.unique())
     p["nd"] = p.day.map(dict(zip(days[:-1], days[1:])))
-    q = p.merge(p[["sym", "day", "x"]], left_on=["sym", "nd"], right_on=["sym", "day"], suffixes=("", "_n"))
-    r1 = min(np.corrcoef(q.x, q.x_n)[0, 1] * obs / cv2_day, 0.995)
+    q = p.merge(p[["sym", "day", "v"]].rename(columns={"v": "v_n"}), left_on=["sym", "nd"], right_on=["sym", "day"], how="left", suffixes=("", "_n"))
+    return q, 2.0 / (p.k.iloc[0] * p.m.iloc[0])
+
+
+def fit_heston(q, noise, L, gap):
+    mean = q.groupby("sym").v.transform("mean")
+    x, xn = q.v / mean, q.v_n / mean
+    obs = x.var()
+    cv2_day = (obs - noise) / (1 + noise)
+    ok = xn.notna()
+    r1 = float(np.clip(np.corrcoef(x[ok], xn[ok])[0, 1] * obs / cv2_day, 0.01, 0.995))
     corr = lambda k: np.exp(-k * gap) * ((1 - np.exp(-k * L)) / (k * L)) ** 2 / block_var(k * L)
     k = brentq(lambda v: corr(v) - r1, 1e-4, 200)
     return float(k), float(cv2_day / block_var(k * L))
@@ -101,12 +107,26 @@ for name, path in SAMPLES.items():
     for lab, g in groups.items():
         e = dict(data=dict(long_run=float(stats.kurtosis(g.S_uncond)), ex_ante=float(stats.kurtosis(g.S_exante)),
                            realized=float(stats.kurtosis(g.S_expost))))
+        q, noise = day_table(g)
         for cn, c in CLOCKS.items():
-            k, cv2 = fit_heston(g, c["L"], c["gap"])
+            k, cv2 = fit_heston(q, noise, c["L"], c["gap"])
             sims = [simulate_scalings(k, cv2, c["steps"], seed=s) for s in range(3)]
             e[cn] = dict(half_life_days=float(np.log(2) / k), cv2=cv2,
                          **{q: [float(np.mean([s[q] for s in sims])), float(min(s[q] for s in sims)), float(max(s[q] for s in sims))]
                             for q in ("long_run", "ex_ante", "realized")})
+            if lab.startswith("pooled"):
+                # resample trading days (all contracts of a day together), refit, resimulate
+                by_day = {dd: gg for dd, gg in day_table(g)[0].groupby("day")}
+                dd = np.array(sorted(by_day))
+                bs = []
+                for b in range(100):
+                    qb = pd.concat([by_day[x] for x in rng.choice(dd, len(dd))])
+                    kb, cb = fit_heston(qb, noise, c["L"], c["gap"])
+                    bs.append(simulate_scalings(kb, cb, c["steps"], n_paths=60000, seed=b))
+                e[cn]["bootstrap_95"] = {z: [float(v) for v in np.percentile([x[z] for x in bs], [2.5, 97.5])] for z in ("long_run", "ex_ante")}
+            if lab == "pooled":
+                e[cn]["by_window_minutes"] = {str(5 * mm): {z: float(np.mean([simulate_scalings(k, cv2, c["steps"], m=mm, seed=s)[z] for s in range(3)]))
+                                                            for z in ("long_run", "ex_ante")} for mm in (3, 6, 12)}
         a8[name][lab] = e
         if lab.startswith("pooled"):
             print("A8", name, lab, json.dumps(e))

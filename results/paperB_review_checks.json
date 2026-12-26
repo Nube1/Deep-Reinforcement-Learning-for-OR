@@ -1,0 +1,178 @@
+{
+  "experiment_id": "B8",
+  "B8a_cost_ratio": {
+    "fixed_gamma": {
+      "2": 1.0043052292668406,
+      "5": 1.0450630569177761,
+      "10": 1.1293625660500697,
+      "20": 1.2463153958564577,
+      "100": 1.4329333658704415,
+      "1000": 1.4928438188739153,
+      "10000": 1.4992797017310593
+    },
+    "mean_field_limit": 1.154508485041286
+  },
+  "B8b_unequal_sizes": {
+    "N2": {
+      "0.1": {
+        "max_above_alone_pct_of_order": 0.0,
+        "max_below_alone_pct_of_order": 77.8245634692068,
+        "min_inventory_pct_of_order": -48.372927361210095,
+        "t_first_short": 0.05275
+      },
+      "0.25": {
+        "max_above_alone_pct_of_order": 0.0,
+        "max_below_alone_pct_of_order": 28.67313474024003,
+        "min_inventory_pct_of_order": -7.775985985229672,
+        "t_first_short": 0.14400000000000002
+      },
+      "0.5": {
+        "max_above_alone_pct_of_order": 0.0,
+        "max_below_alone_pct_of_order": 12.290332592070834,
+        "min_inventory_pct_of_order": -0.511969981599044,
+        "t_first_short": 0.34675
+      },
+      "1.0": {
+        "max_above_alone_pct_of_order": 0.0,
+        "max_below_alone_pct_of_order": 4.102367008549779,
+        "min_inventory_pct_of_order": 0.0,
+        "t_first_short": null
+      },
+      "1.5": {
+        "max_above_alone_pct_of_order": 0.001059507382836851,
+        "max_below_alone_pct_of_order": 1.382509283157285,
+        "min_inventory_pct_of_order": 0.0,
+        "t_first_short": null
+      },
+      "1.9": {
+        "max_above_alone_pct_of_order": 0.10204532816746048,
+        "max_below_alone_pct_of_order": 0.27517396898452995,
+        "min_inventory_pct_of_order": 0.0,
+        "t_first_short": null
+      }
+    },
+    "N5": {
+      "0.1": {
+        "max_above_alone_pct_of_order": 0.0,
+        "max_below_alone_pct_of_order": 194.07178520216627,
+        "min_inventory_pct_of_order": -154.1468360203604,
+        "t_first_short": 0.01825
+      },
+      "0.25": {
+        "max_above_alone_pct_of_order": 0.0,
+        "max_below_alone_pct_of_order": 75.23005636936695,
+        "min_inventory_pct_of_order": -39.953891385113295,
+        "t_first_short": 0.04975
+      },
+      "0.5": {
+        "max_above_alone_pct_of_order": 0.0,
+        "max_below_alone_pct_of_order": 35.62009527631359,
+        "min_inventory_pct_of_order": -7.611454383620601,
+        "t_first_short": 0.11975000000000001
+      },
+      "1.0": {
+        "max_above_alone_pct_of_order": 0.0,
+        "max_below_alone_pct_of_order": 15.824027467776908,
+        "min_inventory_pct_of_order": 0.0,
+        "t_first_short": null
+      },
+      "1.5": {
+        "max_above_alone_pct_of_order": 0.0,
+        "max_below_alone_pct_of_order": 9.235399725261912,
+        "min_inventory_pct_of_order": 0.0,
+        "t_first_short": null
+      },
+      "1.9": {
+        "max_above_alone_pct_of_order": 0.003269747493237441,
+        "max_below_alone_pct_of_order": 6.468845346557426,
+        "min_inventory_pct_of_order": 0.0,
+        "t_first_short": null
+      }
+    },
+    "N10": {
+      "0.1": {
+        "max_above_alone_pct_of_order": -5.169878828456423e-23,
+        "max_below_alone_pct_of_order": 348.6516232996513,
+        "min_inventory_pct_of_order": -298.18613812985416,
+        "t_first_short": 0.00775
+      },
+      "0.25": {
+        "max_above_alone_pct_of_order": -2.0679515313825692e-23,
+        "max_below_alone_pct_of_order": 137.24019332999475,
+        "min_inventory_pct_of_order": -89.34904541454019,
+        "t_first_short": 0.02125
+      },
+      "0.5": {
+        "max_above_alone_pct_of_order": -1.0339757656912846e-23,
+        "max_below_alone_pct_of_order": 66.7763316825984,
+        "min_inventory_pct_of_order": -23.49937899223459,
+        "t_first_short": 0.05075
+      },
+      "1.0": {
+        "max_above_alone_pct_of_order": -5.169878828456423e-24,
+        "max_below_alone_pct_of_order": 31.55751400017423,
+        "min_inventory_pct_of_order": -5.169878828456423e-24,
+        "t_first_short": null
+      },
+      "1.5": {
+        "max_above_alone_pct_of_order": 0.0,
+        "max_below_alone_pct_of_order": 19.830577567040155,
+        "min_inventory_pct_of_order": -3.4465858856376156e-24,
+        "t_first_short": null
+      },
+      "1.9": {
+        "max_above_alone_pct_of_order": 0.0030108693365188126,
+        "max_below_alone_pct_of_order": 14.900827127989213,
+        "min_inventory_pct_of_order": -2.720988857082328e-24,
+        "t_first_short": null
+      }
+    }
+  },
+  "B8b_short_threshold": {
+    "2": 0.8646644460978454,
+    "5": 0.9966972653270266,
+    "10": 0.9999983993326959
+  },
+  "B8c_discrete_vs_continuous": {
+    "n": 50,
+    "discrete_equilibrium_cost": 0.04482273519218863,
+    "continuous_equilibrium_cost": 0.04949489757908568,
+    "difference_pct": -9.439684927990022,
+    "sup_inventory_distance": 3.344432851230522
+  },
+  "B8d_adaptive_rule": {
+    "representative": {
+      "adaptive_gap_pct": 0.00016476321114122783,
+      "static_gap_pct": 4.421348328965169,
+      "half_life_days": 49.906597000316054,
+      "cv2": 0.3214285714285714,
+      "path_sd_of_optimum": 0.005168504488538819,
+      "low_risk": {
+        "adaptive_gap_pct": 3.09203329607044e-08,
+        "static_gap_pct": 0.40094244841151205
+      }
+    },
+    "fitted, two-month sample": {
+      "adaptive_gap_pct": 0.018974900668755623,
+      "static_gap_pct": 17.190684935080114,
+      "half_life_days": 0.6695169141465762,
+      "cv2": 1.2913813139648649,
+      "path_sd_of_optimum": 0.009306455421585962,
+      "low_risk": {
+        "adaptive_gap_pct": 0.0002667669298128672,
+        "static_gap_pct": 1.408783884217013
+      }
+    },
+    "fitted, seven-year sample": {
+      "adaptive_gap_pct": 0.2628562765405906,
+      "static_gap_pct": 63.774970388925965,
+      "half_life_days": 0.7988282057192719,
+      "cv2": 6.4933880947921265,
+      "path_sd_of_optimum": 0.013361805324412482,
+      "low_risk": {
+        "adaptive_gap_pct": 0.0007119264018529137,
+        "static_gap_pct": 4.917404927178093
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 \documentclass[11pt]{article}
 \usepackage[margin=2.5cm]{geometry}
-\usepackage{amsmath,amssymb,booktabs,graphicx,longtable}
+\usepackage{amsmath,amssymb,booktabs,graphicx,longtable,float}
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{figures/}}
 \renewcommand{\thetable}{S\arabic{table}}
@@ -13,9 +13,31 @@
 \end{center}
 \noindent This supplement reports additional tables and figures. Every number is produced by the code accompanying the paper; experiment identifiers refer to its registry of experiments. Section, equation and table references without the prefix S refer to the main paper.
 
+\section{Experiments}
+
+\begin{table}[H]
+\centering
+\caption{Experiments and the part of the main paper that uses them.}\label{tab:s_reg}
+\small
+\begin{tabular}{lp{12.5cm}}
+\toprule
+Id & Content \\
+\midrule
+B1 & Equilibria of the game: closed form, heterogeneous risk aversion, mean-field limit, comparison with the discretised game \\
+B2 & PPO in the single-agent problem under Heston volatility, against TWAP and static and adaptive Almgren--Chriss \\
+B3 & PPO as a best-responder when the opponents play the equilibrium or Almgren--Chriss \\
+B4 & Fictitious play with PPO best responses, starting from Almgren--Chriss \\
+B5, B5b & Experiment B3 for other $N$ and $\gamma$; the two failures repeated with a logistic action \\
+B6 & Conditioning of the boundary-value problem, selling speed, cost of competition by calibration and under mean-field scaling \\
+B7 & Exact optimum of the single-agent learning problem \\
+B8 & Closed-form cost ratio, unequal sizes, discrete against continuous objective, faster variance \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Learning set-up}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Learning set-up common to the experiments.}\label{tab:s_setup}
 \small
@@ -32,7 +54,7 @@ Seeds & 0, 1, 2 \\
 Horizon & $n=50$ steps, last step liquidates \\
 Observation & B2: $(I_k/Q,\,t_k,\,\sigma_{t_k}/\sigma)$; B3--B5: $(I_k/Q,\,t_k)$ \\
 Action & fraction of current inventory, clipped Gaussian on $[0,1]$; B5b: logistic map of an unbounded action \\
-Parameters & $\eta=2.5\times10^{-7}$, $\lambda=0.05$, $\sigma=0.02$, $Q=100$, $T=1$; Heston $(3.5, 0.04, 0.3, -0.65)$ \\
+Parameters & $\eta=2.5\times10^{-7}$, $\lambda=0.05$, $\sigma=0.02$, $Q=100$, $T=1$; Heston $(\kappa_V,\theta,\xi,\rho)=(3.5, 0.04, 0.3, -0.65)$ \\
 Evaluation & B2, B7: 2000 held-out paths per seed, common random numbers; B3--B5: deterministic policy \\
 \bottomrule
 \end{tabular}
@@ -40,7 +62,7 @@ Evaluation & B2, B7: 2000 held-out paths per seed, common random numbers; B3--B5
 
 \section{Single agent under Heston volatility (experiments B2, B7)}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Held-out results by seed (2000 paths each): objective ($\times10^{-2}$), mean and standard deviation of the shortfall (bps), time-averaged inventory (\%), and gap to the exact optimum of experiment B7 (\%).}\label{tab:s_b2}
 \scriptsize
@@ -69,11 +91,11 @@ Seed & Policy & Objective & Mean IS & Std IS & Inventory & Gap to optimum \\
 \end{tabular}
 \end{table}
 
-The expected optimal objective from the recursion is $1.9584\times10^{-2}$; the optimal policy averages $1.9569\times10^{-2}$ on the held-out paths.
+The expected optimal objective from the recursion is $1.9584\times10^{-2}$; the optimal policy averages $1.9569\times10^{-2}$ on the held-out paths. The difference is sampling error: the standard error of the average over the 6000 held-out paths is about $0.0067\times10^{-2}$. The gaps in the table compare policies on the same paths and are not affected by it.
 
 \section{Best responses in the game (experiments B3, B5, B5b)}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Experiment B3 by seed ($N=5$, $\gamma=10^{-6}$): PPO objective, exact best-response objective ($\times10^{-2}$), gap (\%) and largest inventory distance (contracts).}\label{tab:s_b3}
 \small
@@ -91,7 +113,7 @@ Almgren--Chriss & 2 & 4.0520 & 4.0354 & 0.411 & 4.08 \\
 \end{tabular}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Experiments B5 and B5b by seed: gap of PPO to the exact best response against Nash opponents (\%), largest inventory distance (contracts) and the gap of the Almgren--Chriss schedule (\%).}\label{tab:s_b5}
 \scriptsize
@@ -138,7 +160,7 @@ $N$ & $\gamma$ & Action & Seed & PPO gap & $\sup|I-I^{\rm BR}|$ & AC gap \\
 
 \section{Learning dynamics (experiment B4)}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Experiment B4: exploitability (\%) of the population schedule by round, final distance to the Nash schedule (contracts) and the exploitability of the exact best-response dynamics after the last round.}\label{tab:s_b4}
 \scriptsize
@@ -159,13 +181,13 @@ $N$ & Seed & R0 & R1 & R2 & R4 & R8 & R12 & $\sup|I-I^{\rm Nash}|$ & Exact \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{fig_ppo_multiagent_N2_seed0}
 \caption{Experiment B4, $N=2$, seed 0.}\label{fig:s_b4_2}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{fig_ppo_multiagent_N10_seed0}
 \caption{Experiment B4, $N=10$, seed 0.}\label{fig:s_b4_10}
@@ -173,7 +195,7 @@ $N$ & Seed & R0 & R1 & R2 & R4 & R8 & R12 & $\sup|I-I^{\rm Nash}|$ & Exact \\
 
 \section{Checks and sensitivity of the game (experiments B1, B6)}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Largest difference (contracts) between the exact equilibrium of the discretised game and the closed form of Theorem 4.1, by number of steps $n$ ($\gamma=10^{-6}$).}\label{tab:s_disc}
 \small
@@ -187,7 +209,7 @@ $N$ & $n=100$ & $n=400$ & $n=1600$ \\
 \end{tabular}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Experiment B6: per-trader cost of competition relative to the cooperative solution (\%), total / temporary impact and risk only, at fixed $\gamma=10^{-6}$, with $\sigma$ varied to set $\kappa T$.}\label{tab:s_sens}
 \small
@@ -202,7 +224,7 @@ $\kappa T$ & $\sigma$ & $N=2$ & $N=5$ & $N=10$ & $N=20$ \\
 \end{tabular}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Experiment B6: cost of competition under mean-field scaling $\gamma=\tilde\gamma/N$, $\tilde\gamma=1e-05$ (\%).}\label{tab:s_mf}
 \small
@@ -222,9 +244,69 @@ limit & 15.45 & 50.00 \\
 \end{tabular}
 \end{table}
 
-Conditioning (experiment B6): over 300 random draws of $N\le20$, $\lambda_i\in[0,0.2]$ and $\gamma$, the smallest ratio of the smallest to the largest singular value of $\Phi_{12}$ was $2.4\times10^{-11}$. Competition accelerates selling: over 60 configurations, the largest value of the equilibrium inventory minus the stand-alone inventory was $9.1\times10^{-17}$ (rounding error).
+Conditioning (experiment B6): over 300 random draws of $N\le20$, $\lambda_i\in[0,0.2]$ and $\gamma$, the smallest ratio of the smallest to the largest singular value of $\Phi_{12}$ was $2.4\times10^{-11}$. Competition accelerates selling: over 60 configurations, the largest value of the equilibrium inventory minus the stand-alone inventory with equal sizes and risk aversions was $9.1\times10^{-17}$ (rounding error), so the equilibrium inventory is never above the stand-alone one. The conditioning concerns the matrix-exponential solution of the boundary-value problem for unequal risk aversions. It has no bearing on the speed of the learning dynamics, which use the best response at each round.
+
+\begin{table}[H]
+\centering
+\caption{Experiment B8: excess cost of competition (\%) from the closed form in the main paper, fixed $\gamma=10^{-6}$. The last column is the limit.}\label{tab:s_ratio}
+\small
+\begin{tabular}{rrrrrrrr}
+\toprule
+$N=2$ & $N=5$ & $N=10$ & $N=20$ & $N=100$ & $N=1000$ & $N=10000$ & $N\to\infty$ \\
+\midrule
+0.4 & 4.5 & 12.9 & 24.6 & 43.3 & 49.3 & 49.9 & 50.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Experiment B8: equal risk aversion, unequal sizes ($\gamma=10^{-6}$). Largest short position, first time the inventory is negative, and largest distance above and below the stand-alone schedule, all in \% of the trader's own order.}\label{tab:s_sizes}
+\small
+\begin{tabular}{rrrrrr}
+\toprule
+$N$ & $Q_i/\bar Q$ & Short & From $t/T$ & Above alone & Below alone \\
+\midrule
+2 & 0.1 & 48.4 & 0.053 & 0.000 & 77.8 \\
+2 & 0.25 & 7.8 & 0.144 & 0.000 & 28.7 \\
+2 & 0.5 & 0.5 & 0.347 & 0.000 & 12.3 \\
+2 & 1.0 & 0.0 & -- & 0.000 & 4.1 \\
+2 & 1.5 & 0.0 & -- & 0.001 & 1.4 \\
+2 & 1.9 & 0.0 & -- & 0.102 & 0.3 \\
+\midrule
+5 & 0.1 & 154.1 & 0.018 & 0.000 & 194.1 \\
+5 & 0.25 & 40.0 & 0.050 & 0.000 & 75.2 \\
+5 & 0.5 & 7.6 & 0.120 & 0.000 & 35.6 \\
+5 & 1.0 & 0.0 & -- & 0.000 & 15.8 \\
+5 & 1.5 & 0.0 & -- & 0.000 & 9.2 \\
+5 & 1.9 & 0.0 & -- & 0.003 & 6.5 \\
+\midrule
+10 & 0.1 & 298.2 & 0.008 & 0.000 & 348.7 \\
+10 & 0.25 & 89.3 & 0.021 & 0.000 & 137.2 \\
+10 & 0.5 & 23.5 & 0.051 & 0.000 & 66.8 \\
+10 & 1.0 & 0.0 & -- & 0.000 & 31.6 \\
+10 & 1.5 & 0.0 & -- & 0.000 & 19.8 \\
+10 & 1.9 & 0.0 & -- & 0.003 & 14.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Experiment B8: gap to the exact optimum (\%) of the adaptive and static Almgren--Chriss rules, by variance parameters, at $\kappa T=8.94$ and $\kappa T=1$. Half-life of variance in trading days; CV$^2$: squared coefficient of variation of variance.}\label{tab:s_fast}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Parameters & Half-life & CV$^2$ & Adaptive, 8.94 & Static, 8.94 & Adaptive, 1 & Static, 1 \\
+\midrule
+Representative & 49.9 & 0.32 & 0.00016 & 4.4 & 3e-08 & 0.4 \\
+Fitted, two months & 0.7 & 1.29 & 0.019 & 17.2 & 0.0003 & 1.4 \\
+Fitted, seven years & 0.8 & 6.49 & 0.26 & 63.8 & 0.0007 & 4.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Replication}
-Experiments: B1 and B6 (Section 4), B2 and B7 (Section 5.1), B3 (Section 5.2), B4, B5 and B5b (Section 5.3). B1, B6 and B7 rerun in minutes; B3 and B5b in about an hour on a laptop; B2, B4 and B5 run on a build server. No market data are used.
+Experiments: B1 and B6 (Section 4), B2 and B7 (Section 5.1), B3 (Section 5.2), B4, B5 and B5b (Section 5.3), B8 (Sections 4 and 5). B1, B6, B7 and B8 rerun in minutes; B3 and B5b in about an hour on a laptop; B2, B4 and B5 run on a build server. No market data are used.
 
 \end{document}

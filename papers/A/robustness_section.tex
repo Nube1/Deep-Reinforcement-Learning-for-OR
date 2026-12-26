@@ -1,14 +1,14 @@
 
 \subsection{Where do the tails come from?}\label{sec:tailsource}
-Three further experiments locate the source of the tails. Each uses the windows of Section~\ref{sec:market} and the price-risk term $S$ defined there.
+Four further experiments examine the source of the tails. Unless stated otherwise, each uses the windows of Section~\ref{sec:market} and the price-risk term $S$ defined there.
 
-\paragraph{Horizon (experiment A4)} Proposition~\ref{prop:kurtosis} predicts how kurtosis depends on the window length $h$. With the initial variance known, Heston volatility gives excess kurtosis of order $h$, essentially zero at these horizons. With the initial variance drawn from its stationary law, it gives about 0.96, almost independent of $h$. Table~\ref{tab:horizon} reports the empirical values for 15-, 30- and 60-minute windows. After scaling by long-run volatility, the excess kurtosis is between 5.0 and 6.1 at every horizon, several times the Heston value. Volatility known before the window is about as fat-tailed. Compound-Poisson jumps with a constant intensity would give excess kurtosis decreasing like $1/h$ (see below), which the data do not show either. Rough volatility produces a much flatter profile. Under the RFSV model with $V_0$ fixed (Proposition~\ref{prop:rough}), $H=0.05$ and $\nu$ fitted to the 30-minute ex-ante value predict 4.9 at 15 minutes and 6.1 at 60 minutes, against observed ex-ante values of 4.8 and 3.7. The 15-minute value is matched; the 60-minute one is overstated, although its interval is wide. The fitted $\nu=2.4$ (time in years) is large, and we use the fit only to compare the shape of the horizon profile.
+\paragraph{Horizon (experiment A4)} Proposition~\ref{prop:kurtosis} predicts how kurtosis depends on the window length $h$. With the initial variance known and the representative parameters, Heston volatility gives excess kurtosis of order $h$, essentially zero at these horizons. With the initial variance drawn from its stationary law, it gives about 0.96, almost independent of $h$. Table~\ref{tab:horizon} reports the empirical values for 15-, 30- and 60-minute windows. After scaling by long-run volatility, the excess kurtosis is between 5.0 and 6.1 at every horizon, several times the value under the representative Heston parameters. Volatility known before the window is about as fat-tailed. Compound-Poisson jumps with a constant intensity would give excess kurtosis decreasing like $1/h$ (see below), which the data do not show either. Rough volatility produces a much flatter profile. Under the RFSV model with $V_0$ fixed (Proposition~\ref{prop:rough}), $H=0.05$ and $\nu$ fitted to the 30-minute ex-ante value predict 4.9 at 15 minutes and 6.1 at 60 minutes, against observed ex-ante values of 4.8 and 3.7. The 15-minute value is matched; the 60-minute one is overstated, although its interval is wide. The fitted $\nu=2.4$ (time in years) is large, and we use the fit only to compare the shape of the horizon profile.
 
 \begin{table}[t]
 \centering
 \caption{Experiment A4: excess kurtosis of the Almgren--Chriss price-risk term by window length (5-minute bars, pooled over contracts, 95\% bootstrap intervals), against Heston (Proposition~\ref{prop:kurtosis}, stationary and fixed $V_0$) and RFSV with $H=0.05$ fitted at 30 minutes.}
 \label{tab:horizon}
-\small
+\small\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{rrcccccc}
 \toprule
 $h$ (min) & Windows & Long-run & Ex-ante & Realized & Heston (S) & Heston (F) & RFSV \\
@@ -26,7 +26,7 @@ $h$ (min) & Windows & Long-run & Ex-ante & Realized & Heston (S) & Heston (F) & 
 \begin{equation}\label{eq:jumpkurt}
 \frac{\kappa_4}{\kappa_2^2}=\frac{3w^2}{\nu}\,R,\qquad w=\frac{\nu\E J^2}{\sigma^2+\nu\E J^2},\quad R=\frac{T\int_0^TI_t^4dt}{(\int_0^TI_t^2dt)^2},
 \end{equation}
-for Gaussian jump sizes, where $w$ is the jump share of variance; with intensity proportional to $h$ it decreases like $1/h$. On 1-minute bars (30 returns per window) we split realized variance with bipower variation \citep{BNS2004} and test each window for a jump with the ratio statistic of \citet{HuangTauchen2005} at the 1\% level. The test flags 4.8\% of the 1296 windows, and jumps account for 2.9\% of total variance. Jumps of this size and frequency would produce excess kurtosis of only about 0.1, and removing the windows with a detected jump leaves the excess kurtosis at 5.31 $[3.20,7.43]$. Jumps detectable at this frequency therefore explain little of the tails; the bursts are continuous, large moves in volatility within the window. The power of jump tests with 30 returns is limited, and very short-lived jumps can look like bursts at 1-minute resolution; tick data would sharpen this conclusion.
+for Gaussian jump sizes, where $w$ is the jump share of variance; with intensity proportional to $h$ it decreases like $1/h$. On 1-minute bars (30 returns per window) we split realized variance with bipower variation \citep{BNS2004} and test each window for a jump with the ratio statistic of \citet{HuangTauchen2005} at the 1\% level. The test flags 4.8\% of the 1296 windows, and jumps account for 2.9\% of total variance. Jumps of this size and frequency would produce excess kurtosis of only about 0.1, and removing the windows with a detected jump leaves the excess kurtosis at 5.31 $[3.20,7.43]$. Jumps detectable at this frequency therefore explain little of the tails; the bursts look like continuous, large moves in volatility. The power of jump tests with 30 returns is limited, and very short-lived jumps can look like bursts at 1-minute resolution; tick data would sharpen this conclusion.
 
 \begin{figure}[t]
 \centering
@@ -34,3 +34,34 @@ for Gaussian jump sizes, where $w$ is the jump share of variance; with intensity
 \caption{Left: excess kurtosis by window length (experiment A4) with Heston and RFSV predictions. Middle: by time of day, 30-minute windows, ex-ante scaling (A5). Right: distribution of the jump-test statistic on 1-minute bars (A6).}
 \label{fig:robust}
 \end{figure}
+
+\paragraph{Scheduled announcements (experiment A9)} Some bursts can be placed on a calendar before the day starts. In the long sample we flag the windows that contain a scheduled Federal Open Market Committee statement (14:00), the press conference that follows (14:30) or the release of the minutes (14:00, three weeks later), and, for crude oil, the weekly petroleum status report (Wednesdays, 10:30). These are 1.1\% of the 104,541 windows. Their realized variance is a median 2.8 times the ex-ante estimate, against 0.6 in the other windows, and they carry 19\% of the fourth moment of the ex-ante-scaled term. Most of the tail nevertheless lies elsewhere: without the flagged windows the excess kurtosis is 10.88 $[8.44,13.56]$, against 12.20 with them, and 87\% of the 1\% most extreme windows are not flagged. If the variance multiplier of each event type is estimated on the first half of the sample and used to correct the ex-ante estimate in the second half, the excess kurtosis there falls from 13.39 $[9.64,17.71]$ to 11.73 $[8.10,16.09]$. A calendar of these events improves the risk estimate but does not remove the tails. Other releases, such as inflation and employment data, are published before 10:00 and are not covered.
+
+\subsection{A Heston model fitted to the data}\label{sec:fitted}
+The value of about 1 used so far rests on representative parameters. Experiment A8 estimates them instead. For each contract we take the daily mean of the 30-minute realized variances, divide it by its sample mean, and match two moments: its variance and its correlation with the next day. Both are corrected for the sampling error of realized variance and for the averaging of a mean-reverting variance over the day. The data do not say how variance evolves overnight, so we fit two versions, one in which it moves only during trading hours and one in which it moves in calendar time. We then simulate each fitted model with $\rho=0$ and apply the three scalings of Section~\ref{sec:market} to the simulated orders, with the same six-hour ex-ante estimate. In the long sample crude oil is excluded from the pooled fit, because its moments are dominated by April 2020.
+
+\begin{table}[t]
+\centering
+\caption{Experiment A8: excess kurtosis of the Almgren--Chriss price-risk term for 30-minute windows, in the data and under Heston models fitted to daily realized variance. Half-life of variance in days. In brackets: 95\% bootstrap intervals that resample trading days and refit the model.}
+\label{tab:fitted}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+ & Half-life & Long-run & Ex-ante & Realized \\
+\midrule
+\multicolumn{5}{l}{\emph{Two months, six contracts}} \\
+Data & & 5.0 & 5.4 & -0.77 \\
+Fitted, trading hours & 0.7 & 3.8 $[2.5,4.8]$ & 2.8 $[1.3,3.9]$ & -0.73 \\
+Fitted, calendar time & 1.0 & 3.0 $[1.5,3.7]$ & 1.0 $[0.4,1.6]$ & -0.75 \\
+\midrule
+\multicolumn{5}{l}{\emph{Seven years, without crude oil}} \\
+Data & & 13.9 & 11.6 & -0.76 \\
+Fitted, trading hours & 0.8 & 18.7 $[11.8,28.4]$ & 17.1 $[9.7,25.4]$ & -0.65 \\
+Fitted, calendar time & 1.2 & 16.0 $[8.3,21.6]$ & 11.5 $[4.6,15.6]$ & -0.68 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:fitted} changes the comparison in three ways. First, the fitted variance reverts with a half-life of 0.7 to 1.2 days, against about 50 trading days under the representative parameters, and it is more dispersed. The implied excess kurtosis rises accordingly. In the two-month sample it is 3.0 to 3.8 after long-run scaling, which is most of the 5.0 in the data. In the seven-year sample it is 16.0 to 18.7, against 13.9 in the data. Second, fast reversion explains why ex-ante scaling does not remove the tails: the variance of the preceding six hours is already partly out of date when the order is executed. In the long sample the fitted models leave 11.5 to 17.1 after ex-ante scaling, against 11.6 in the data. In the short sample they leave only 1.0 to 2.8, against 5.4, so a part of the tails there is not accounted for. Third, scaling by realized volatility brings the excess kurtosis to about -0.7 under every fitted model, as in the data. That scaling therefore cannot tell the models apart. Nor can the horizon: between 15 and 60 minutes the ex-ante-scaled value moves only from 2.8 to 2.9 under the fitted trading-hours model, so the flat profile of Table~\ref{tab:horizon} is consistent with fast Heston volatility as well as with rough volatility.
+
+The agreement has limits. The fit uses two moments, the intervals are wide because a few turbulent weeks dominate the dispersion, and it is not uniform across contracts: for gold in the long sample the fitted models give 2.7 to 5.4 after ex-ante scaling, against 19.1 in the data, whereas for the Dow future (YM) they give 20.7 to 27.2, against 8.5 (Supplement, Table~S7). A half-life of about a day cannot describe volatility over months, where volatility is known to persist, so the fitted model is a description of intraday risk and not of volatility in general. The conclusion we draw is about parameters: values taken from longer horizons understate the tails of execution costs several times, and values fitted to intraday variance remove most of that gap, though not all of it in every contract.

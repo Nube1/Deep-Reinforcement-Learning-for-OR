@@ -14,7 +14,7 @@ from scipy import stats
 
 PRE = r"""\documentclass[11pt]{article}
 \usepackage[margin=2.5cm]{geometry}
-\usepackage{amsmath,amssymb,booktabs,graphicx,longtable}
+\usepackage{amsmath,amssymb,booktabs,graphicx,longtable,float}
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{figures/}}
 \renewcommand{\thetable}{S\arabic{table}}
@@ -49,13 +49,13 @@ def ci(x, d=2):
 
 
 def table(caption, label, cols, header, rows, size=r"\small"):
-    return (f"\n\\begin{{table}}[htbp]\n\\centering\n\\caption{{{caption}}}\\label{{{label}}}\n{size}\n"
+    return (f"\n\\begin{{table}}[H]\n\\centering\n\\caption{{{caption}}}\\label{{{label}}}\n{size}\n"
             f"\\begin{{tabular}}{{{cols}}}\n\\toprule\n{header} \\\\\n\\midrule\n" + "\n".join(rows) +
             "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
 
 
 def fig(name, caption, label, width=r"\textwidth"):
-    return (f"\n\\begin{{figure}}[htbp]\n\\centering\n\\includegraphics[width={width}]{{{name}}}\n"
+    return (f"\n\\begin{{figure}}[H]\n\\centering\n\\includegraphics[width={width}]{{{name}}}\n"
             f"\\caption{{{caption}}}\\label{{{label}}}\n\\end{{figure}}\n")
 
 
@@ -117,6 +117,24 @@ def paper_a():
     s += fig("fig_backtest_5m_w15", "Experiment A4, 15-minute windows.", "fig:s_w15")
     s += fig("fig_backtest_5m_w60", "Experiment A4, 60-minute windows.", "fig:s_w60")
 
+    X = json.load(open("results/paperA_identification.json"))
+    s += "\n\\section{Fitted Heston model and scheduled announcements (experiments A8, A9)}\n"
+    rows = []
+    for smp, lab in (("short", "2 months"), ("long", "7 years")):
+        for k, e in X["A8_heston_estimated"][smp].items():
+            f = lambda c, q: f"{e[c][q][0]:.1f}"
+            rows.append(f"{lab} & {k.replace('pooled_ex_CL', 'All but CL').replace('pooled', 'All')} & {e['data']['long_run']:.1f} & {e['data']['ex_ante']:.1f} & "
+                        + " & ".join(f"{e[c]['half_life_days']:.2f} & {e[c]['cv2']:.2f} & {f(c, 'long_run')} & {f(c, 'ex_ante')}" for c in ("trading", "calendar")) + " \\\\")
+        rows.append("\\midrule")
+    s += table("Experiment A8 by contract: excess kurtosis in the data (long-run and ex-ante scaling) and under the fitted Heston model, with the half-life of variance (days) and its squared coefficient of variation. First block of four columns: variance moves in trading hours only; second block: in calendar time.",
+               "tab:s_fit", "llrrrrrrrrrr", "Sample & Contract & Long-run & Ex-ante & Half-life & CV$^2$ & Long-run & Ex-ante & Half-life & CV$^2$ & Long-run & Ex-ante", rows[:-1], r"\scriptsize\setlength{\tabcolsep}{2pt}")
+    E = X["A9_scheduled_announcements"]["long"]
+    nm = {"fomc_statement": "FOMC statement (14:00)", "fomc_press_conference": "FOMC press conference (14:30)", "fomc_minutes": "FOMC minutes (14:00)", "petroleum_report": "Petroleum status report (CL, Wednesday 10:30)"}
+    mu = E["calendar_scaling"]["variance_multipliers"]
+    rows = [f"{nm[k]} & {v['n']} & {v['median_burst']:.2f} & {100*v['share_of_fourth_moment']:.1f} & {mu[k]:.1f} \\\\" for k, v in E["by_event"].items()]
+    s += table("Experiment A9, long sample: windows with a scheduled announcement, median ratio of realized to ex-ante variance, share of the fourth moment of the ex-ante-scaled term (\\%), and variance multiplier estimated on the first half of the sample.",
+               "tab:s_events", "lrrrr", "Event & Windows & Realized/ex-ante & Fourth moment & Multiplier", rows, r"\footnotesize\setlength{\tabcolsep}{4pt}")
+
     s += "\n\\section{Long sample (experiment A7)}\n"
     rows = []
     for iv in ["5m", "1m"]:
@@ -163,8 +181,8 @@ def paper_a():
     s += "\n\\section{Replication}\n"
     L_ = labels("A")
     s += (f"Experiments: A1 (Section {L_['sec:distribution']}), A2 (Section {L_['sec:market']}), A3 (Section {L_['sec:impactcal']}), "
-          f"A4--A6 (Section {L_['sec:tailsource']}), A7 (Section {L_['sec:long']}). "
-          "The tables of this supplement are written by the script that generates it from the committed results; A1 and A4--A6 rerun in minutes from the committed per-window statistics. "
+          f"A4--A6 (Section {L_['sec:tailsource']}), A7 (Section {L_['sec:long']}), A8 (Section {L_['sec:fitted']}), A9 (Section {L_['sec:tailsource']}). "
+          "The tables of this supplement are written by the script that generates it from the committed results; A1, A4--A6, A8 and A9 rerun in minutes from the committed per-window statistics. "
           "A2 and A3 need raw intraday bars, which are not redistributed; a rerun downloads a newer sample. A7 runs on a build server from public Dukascopy quotes.\n")
     return s + END
 
@@ -172,6 +190,16 @@ def paper_a():
 # ============================================================== Paper B
 def paper_b():
     s = PRE % "Execution Games with Permanent Price Impact: Explicit Equilibria, Mean-Field Limit and Benchmarks for Reinforcement Learning"
+    s += "\n\\section{Experiments}\n"
+    s += table("Experiments and the part of the main paper that uses them.", "tab:s_reg", "lp{12.5cm}", "Id & Content",
+               ["B1 & Equilibria of the game: closed form, heterogeneous risk aversion, mean-field limit, comparison with the discretised game \\\\",
+                "B2 & PPO in the single-agent problem under Heston volatility, against TWAP and static and adaptive Almgren--Chriss \\\\",
+                "B3 & PPO as a best-responder when the opponents play the equilibrium or Almgren--Chriss \\\\",
+                "B4 & Fictitious play with PPO best responses, starting from Almgren--Chriss \\\\",
+                "B5, B5b & Experiment B3 for other $N$ and $\\gamma$; the two failures repeated with a logistic action \\\\",
+                "B6 & Conditioning of the boundary-value problem, selling speed, cost of competition by calibration and under mean-field scaling \\\\",
+                "B7 & Exact optimum of the single-agent learning problem \\\\",
+                "B8 & Closed-form cost ratio, unequal sizes, discrete against continuous objective, faster variance \\\\"])
     s += "\n\\section{Learning set-up}\n"
     rows = ["Algorithm & PPO with generalised advantage estimation (Stable-Baselines3) \\\\",
             "Networks & separate actor and critic, two hidden layers of 64 units \\\\",
@@ -182,7 +210,7 @@ def paper_b():
             "Horizon & $n=50$ steps, last step liquidates \\\\",
             "Observation & B2: $(I_k/Q,\\,t_k,\\,\\sigma_{t_k}/\\sigma)$; B3--B5: $(I_k/Q,\\,t_k)$ \\\\",
             "Action & fraction of current inventory, clipped Gaussian on $[0,1]$; B5b: logistic map of an unbounded action \\\\",
-            "Parameters & $\\eta=2.5\\times10^{-7}$, $\\lambda=0.05$, $\\sigma=0.02$, $Q=100$, $T=1$; Heston $(3.5, 0.04, 0.3, -0.65)$ \\\\",
+            "Parameters & $\\eta=2.5\\times10^{-7}$, $\\lambda=0.05$, $\\sigma=0.02$, $Q=100$, $T=1$; Heston $(\\kappa_V,\\theta,\\xi,\\rho)=(3.5, 0.04, 0.3, -0.65)$ \\\\",
             "Evaluation & B2, B7: 2000 held-out paths per seed, common random numbers; B3--B5: deterministic policy \\\\"]
     s += table("Learning set-up common to the experiments.", "tab:s_setup", "p{5.2cm}p{9.3cm}", "Item & Setting", rows)
 
@@ -199,7 +227,10 @@ def paper_b():
         rows.append("\\midrule")
     s += table("Held-out results by seed (2000 paths each): objective ($\\times10^{-2}$), mean and standard deviation of the shortfall (bps), time-averaged inventory (\\%), and gap to the exact optimum of experiment B7 (\\%).",
                "tab:s_b2", "llrrrrr", "Seed & Policy & Objective & Mean IS & Std IS & Inventory & Gap to optimum", rows[:-1], r"\scriptsize")
-    s += f"\nThe expected optimal objective from the recursion is ${100*h['optimal_expected_objective']:.4f}\\times10^{{-2}}$; the optimal policy averages ${100*h['dp_mc_objective_mean']:.4f}\\times10^{{-2}}$ on the held-out paths.\n"
+    s += f"\nThe expected optimal objective from the recursion is ${100*h['optimal_expected_objective']:.4f}\\times10^{{-2}}$; the optimal policy averages ${100*h['dp_mc_objective_mean']:.4f}\\times10^{{-2}}$ on the held-out paths. "
+    R8 = json.load(open("results/paperB_review_checks.json"))
+    s += (f"The difference is sampling error: the standard error of the average over the 6000 held-out paths is about ${100*R8['B8d_adaptive_rule']['representative']['path_sd_of_optimum']/6000**0.5:.4f}\\times10^{{-2}}$. "
+          "The gaps in the table compare policies on the same paths and are not affected by it.\n")
 
     s += "\n\\section{Best responses in the game (experiments B3, B5, B5b)}\n"
     g = json.load(open("results/ppo_game.json"))
@@ -254,13 +285,29 @@ def paper_b():
     s += (f"\nConditioning (experiment B6): over {x['B6a_phi12']['n_cases']} random draws of $N\\le20$, $\\lambda_i\\in[0,0.2]$ and $\\gamma$, "
           f"the smallest ratio of the smallest to the largest singular value of $\\Phi_{{12}}$ was {sci(x['B6a_phi12']['min_ratio'])}. "
           f"Competition accelerates selling: over {x['B6b_sell_faster']['n_cases']} configurations, the largest value of the equilibrium inventory "
-          f"minus the stand-alone inventory was {sci(x['B6b_sell_faster']['max_violation'])} (rounding error).\n")
+          f"minus the stand-alone inventory with equal sizes and risk aversions was {sci(x['B6b_sell_faster']['max_violation'])} (rounding error), so the equilibrium inventory is never above the stand-alone one. "
+          "The conditioning concerns the matrix-exponential solution of the boundary-value problem for unequal risk aversions. It has no bearing on the speed of the learning dynamics, which use the best response at each round.\n")
+    b = R8["B8a_cost_ratio"]
+    rows = [" & ".join(f"{100*(v-1):.1f}" for v in b["fixed_gamma"].values()) + " & 50.0 \\\\"]
+    s += table("Experiment B8: excess cost of competition (\\%) from the closed form in the main paper, fixed $\\gamma=10^{-6}$. The last column is the limit.", "tab:s_ratio", "r" * (len(b["fixed_gamma"]) + 1),
+               " & ".join(f"$N={k}$" for k in b["fixed_gamma"]) + " & $N\\to\\infty$", rows)
+    rows = []
+    for N, v in R8["B8b_unequal_sizes"].items():
+        for q, x8 in v.items():
+            rows.append(f"{N[1:]} & {q} & {abs(min(x8['min_inventory_pct_of_order'], 0)):.1f} & {'--' if x8['t_first_short'] is None else format(x8['t_first_short'], '.3f')} & {max(x8['max_above_alone_pct_of_order'], 0):.3f} & {x8['max_below_alone_pct_of_order']:.1f} \\\\")
+        rows.append("\\midrule")
+    s += table("Experiment B8: equal risk aversion, unequal sizes ($\\gamma=10^{-6}$). Largest short position, first time the inventory is negative, and largest distance above and below the stand-alone schedule, all in \\% of the trader's own order.",
+               "tab:s_sizes", "rrrrrr", "$N$ & $Q_i/\\bar Q$ & Short & From $t/T$ & Above alone & Below alone", rows[:-1])
+    lab8 = {"representative": "Representative", "fitted, two-month sample": "Fitted, two months", "fitted, seven-year sample": "Fitted, seven years"}
+    rows = [f"{lab8[k]} & {v['half_life_days']:.1f} & {v['cv2']:.2f} & {v['adaptive_gap_pct']:.2g} & {v['static_gap_pct']:.1f} & {v['low_risk']['adaptive_gap_pct']:.1g} & {v['low_risk']['static_gap_pct']:.1f} \\\\" for k, v in R8["B8d_adaptive_rule"].items()]
+    s += table("Experiment B8: gap to the exact optimum (\\%) of the adaptive and static Almgren--Chriss rules, by variance parameters, at $\\kappa T=8.94$ and $\\kappa T=1$. Half-life of variance in trading days; CV$^2$: squared coefficient of variation of variance.",
+               "tab:s_fast", "lrrrrrr", "Parameters & Half-life & CV$^2$ & Adaptive, 8.94 & Static, 8.94 & Adaptive, 1 & Static, 1", rows)
 
     s += "\n\\section{Replication}\n"
     L_ = labels("B")
     s += (f"Experiments: B1 and B6 (Section {L_['sec:game']}), B2 and B7 (Section {L_['sec:drl_single']}), B3 (Section {L_['sec:drl_game']}), "
-          f"B4, B5 and B5b (Section {L_['sec:drl_dynamics']}). "
-          "B1, B6 and B7 rerun in minutes; B3 and B5b in about an hour on a laptop; B2, B4 and B5 run on a build server. "
+          f"B4, B5 and B5b (Section {L_['sec:drl_dynamics']}), B8 (Sections {L_['sec:game']} and {L_['sec:drl']}). "
+          "B1, B6, B7 and B8 rerun in minutes; B3 and B5b in about an hour on a laptop; B2, B4 and B5 run on a build server. "
           "No market data are used.\n")
     return s + END
 

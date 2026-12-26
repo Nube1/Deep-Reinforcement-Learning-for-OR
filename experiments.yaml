@@ -67,6 +67,14 @@ A9:
   needs: [A2, A7]
   where: local
 
+B8:
+  paper: B
+  title: Closed-form cost ratio, unequal sizes, discrete against continuous objective, adaptive rule under faster variance
+  run: python scripts/paperB_review_checks.py
+  outputs: [results/paperB_review_checks.json]
+  needs: [A8]
+  where: local
+
 B1:
   paper: B
   title: Permanent-impact game - Nash equilibrium, heterogeneous risk aversion, mean-field limit, discrete verification
